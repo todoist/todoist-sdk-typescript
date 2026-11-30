@@ -31,3 +31,13 @@ export const SectionSchema = SectionBaseSchema.transform((data) => ({
  * @see https://developer.todoist.com/api/v1/#tag/Sections
  */
 export type Section = z.infer<typeof SectionSchema>
+
+export const SectionCompletedInfoSchema = z.object({
+    sectionId: z.string(),
+    completedItems: z.number().int(),
+})
+/**
+ * The number of completed tasks in a section, as returned alongside archived
+ * sections. Sections with no completed tasks have no entry.
+ */
+export type SectionCompletedInfo = z.infer<typeof SectionCompletedInfoSchema>

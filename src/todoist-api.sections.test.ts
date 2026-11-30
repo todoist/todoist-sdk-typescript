@@ -2,6 +2,7 @@ import { TodoistApi } from '.'
 import {
     getSyncBaseUri,
     ENDPOINT_REST_SECTIONS,
+    ENDPOINT_REST_SECTIONS_ARCHIVED,
     ENDPOINT_REST_SECTIONS_SEARCH,
     SECTION_ARCHIVE,
     SECTION_UNARCHIVE,
@@ -252,6 +253,109 @@ describe('TodoistApi section endpoints', () => {
                 ...archivedSection,
                 archivedAt: new Date('2025-03-28T14:01:23.334881Z'),
             })
+        })
+    })
+
+    describe('getArchivedSections', () => {
+        const ARCHIVED_AT = '2025-04-02T09:15:00.000000Z'
+        const RAW_ARCHIVED_SECTION = {
+            id: '456',
+            user_id: '5',
+            project_id: '123',
+            added_at: '2025-03-28T14:01:23.334881Z',
+            updated_at: '2025-03-28T14:01:23.334885Z',
+            archived_at: ARCHIVED_AT,
+            name: 'This is a section',
+            description: null,
+            section_order: 3,
+            is_archived: true,
+            is_deleted: false,
+            is_collapsed: false,
+        }
+        const ARCHIVED_SECTION = {
+            ...DEFAULT_SECTION,
+            isArchived: true,
+            archivedAt: new Date(ARCHIVED_AT),
+        }
+
+        test('sends the project, cursor and limit, and returns the page in SDK shape', async () => {
+            let requestUrl: URL | undefined
+            server.use(
+                http.get(`${getSyncBaseUri()}${ENDPOINT_REST_SECTIONS_ARCHIVED}`, ({ request }) => {
+                    requestUrl = new URL(request.url)
+                    return HttpResponse.json(
+                        {
+                            sections: [RAW_ARCHIVED_SECTION],
+                            completed_info: [{ section_id: '456', completed_items: 7 }],
+                            total: 3,
+                            has_more: true,
+                            next_cursor: 'next.page',
+                        },
+                        { status: 200 },
+                    )
+                }),
+            )
+
+            const response = await getTarget().getArchivedSections({
+                projectId: '123',
+                cursor: 'this.page',
+                limit: 1,
+            })
+
+            expect(requestUrl?.searchParams.get('project_id')).toBe('123')
+            expect(requestUrl?.searchParams.get('cursor')).toBe('this.page')
+            expect(requestUrl?.searchParams.get('limit')).toBe('1')
+            expect(response).toEqual({
+                results: [ARCHIVED_SECTION],
+                nextCursor: 'next.page',
+                total: 3,
+                completedInfo: [{ sectionId: '456', completedItems: 7 }],
+            })
+        })
+
+        test('returns a null nextCursor on the last page, where the API leaves it out', async () => {
+            server.use(
+                http.get(`${getSyncBaseUri()}${ENDPOINT_REST_SECTIONS_ARCHIVED}`, () => {
+                    return HttpResponse.json(
+                        {
+                            sections: [RAW_ARCHIVED_SECTION],
+                            completed_info: [],
+                            total: 1,
+                            has_more: false,
+                        },
+                        { status: 200 },
+                    )
+                }),
+            )
+
+            const response = await getTarget().getArchivedSections({ projectId: '123' })
+
+            expect(response).toEqual({
+                results: [ARCHIVED_SECTION],
+                nextCursor: null,
+                total: 1,
+                completedInfo: [],
+            })
+        })
+
+        test('rejects a page with an invalid section', async () => {
+            server.use(
+                http.get(`${getSyncBaseUri()}${ENDPOINT_REST_SECTIONS_ARCHIVED}`, () => {
+                    return HttpResponse.json(
+                        {
+                            sections: [{ ...RAW_ARCHIVED_SECTION, project_id: undefined }],
+                            completed_info: [],
+                            total: 1,
+                            has_more: false,
+                        },
+                        { status: 200 },
+                    )
+                }),
+            )
+
+            await expect(getTarget().getArchivedSections({ projectId: '123' })).rejects.toThrow(
+                /projectId/,
+            )
         })
     })
 

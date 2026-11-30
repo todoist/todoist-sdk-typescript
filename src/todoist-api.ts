@@ -138,6 +138,8 @@ import {
     GetSectionsArgs,
     SearchSectionsArgs,
     GetSectionsResponse,
+    GetArchivedSectionsArgs,
+    GetArchivedSectionsResponse,
 } from './types/sections'
 import type {
     SyncRequest,
@@ -937,6 +939,18 @@ export class TodoistApi {
      */
     async searchSections(args: SearchSectionsArgs): Promise<GetSectionsResponse> {
         return this.sectionClient.searchSections(args)
+    }
+
+    /**
+     * Retrieves the archived sections of a project, most recently archived first.
+     *
+     * @param args - The project ID, and optional pagination parameters.
+     * @returns A promise that resolves to a paginated response of archived sections,
+     * with the project's total archived section count and the completed-task count
+     * of each returned section.
+     */
+    async getArchivedSections(args: GetArchivedSectionsArgs): Promise<GetArchivedSectionsResponse> {
+        return this.sectionClient.getArchivedSections(args)
     }
 
     /**
