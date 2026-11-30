@@ -1,3 +1,9 @@
+## [24.2.0](https://github.com/todoist/todoist-sdk-typescript/compare/v24.1.4...v24.2.0) (2026-11-30)
+
+### Features
+
+* **sections:** add getArchivedSections ([#794](https://github.com/todoist/todoist-sdk-typescript/issues/794)) ([7188f25](https://github.com/todoist/todoist-sdk-typescript/commit/7188f25ea0947fda788f782d859afbcc4d21b1f4))
+
 ## [24.1.4](https://github.com/todoist/todoist-sdk-typescript/compare/v24.1.3...v24.1.4) (2026-11-25)
 
 ### Bug Fixes
