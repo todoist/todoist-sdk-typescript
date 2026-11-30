@@ -9,7 +9,7 @@ import {
 } from './consts/endpoints'
 import { useDefaultLocale } from './test-utils/default-locale'
 import { server, http, HttpResponse } from './test-utils/msw-setup'
-import { DEFAULT_AUTH_TOKEN, DEFAULT_SECTION } from './test-utils/test-defaults'
+import { DEFAULT_AUTH_TOKEN, DEFAULT_SECTION, INVALID_SECTION } from './test-utils/test-defaults'
 import type { UpdateSectionArgs } from './types/sections/requests'
 import { getSectionUrl } from './utils/url-helpers'
 
@@ -343,7 +343,7 @@ describe('TodoistApi section endpoints', () => {
                 http.get(`${getSyncBaseUri()}${ENDPOINT_REST_SECTIONS_ARCHIVED}`, () => {
                     return HttpResponse.json(
                         {
-                            sections: [{ ...RAW_ARCHIVED_SECTION, project_id: undefined }],
+                            sections: [INVALID_SECTION],
                             completed_info: [],
                             total: 1,
                             has_more: false,
