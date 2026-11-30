@@ -279,6 +279,39 @@ describe('TodoistApi sync endpoint', () => {
                 },
             ])
         })
+
+        test('parses completed info for projects, sections and tasks as the Sync API sends it', async () => {
+            server.use(
+                http.post(`${getSyncBaseUri()}${ENDPOINT_SYNC}`, () => {
+                    return HttpResponse.json(
+                        {
+                            completed_info: [
+                                {
+                                    project_id: 'project-1',
+                                    archived_sections: 2,
+                                    completed_items: 9,
+                                },
+                                { section_id: 'section-1', completed_items: 1 },
+                                { item_id: 'task-1', completed_items: 3 },
+                            ],
+                        },
+                        { status: 200 },
+                    )
+                }),
+            )
+            const api = getTarget()
+
+            const response = await api.sync({
+                resourceTypes: ['completed_info'],
+                syncToken: '*',
+            })
+
+            expect(response.completedInfo).toEqual([
+                { projectId: 'project-1', archivedSections: 2, completedItems: 9 },
+                { sectionId: 'section-1', completedItems: 1 },
+                { itemId: 'task-1', completedItems: 3 },
+            ])
+        })
     })
 
     describe('view options', () => {

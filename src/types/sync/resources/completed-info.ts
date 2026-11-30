@@ -10,7 +10,7 @@ export type CompletedProjectMetadata = z.infer<typeof CompletedProjectMetadataSc
 
 export const CompletedSectionMetadataSchema = z.looseObject({
     sectionId: z.string(),
-    id: z.string(),
+    id: z.string().optional(),
     completedItems: z.number().int(),
 })
 
