@@ -1,3 +1,9 @@
+## [24.2.1](https://github.com/todoist/todoist-sdk-typescript/compare/v24.2.0...v24.2.1) (2026-11-30)
+
+### Bug Fixes
+
+* **sync:** accept completed info section entries without an id ([#796](https://github.com/todoist/todoist-sdk-typescript/issues/796)) ([491215e](https://github.com/todoist/todoist-sdk-typescript/commit/491215e48ad242df8174a76fa49bd9a5509943ad))
+
 ## [24.2.0](https://github.com/todoist/todoist-sdk-typescript/compare/v24.1.4...v24.2.0) (2026-11-30)
 
 ### Features
