@@ -1,6 +1,6 @@
 import type { RequireAtLeastOne } from 'type-fest'
 import type { SearchArgs } from '../common'
-import type { Section } from './types'
+import type { Section, SectionCompletedInfo } from './types'
 
 /**
  * Arguments for retrieving sections.
@@ -24,6 +24,35 @@ export type SearchSectionsArgs = SearchArgs & { projectId?: string | null }
 export type GetSectionsResponse = {
     results: Section[]
     nextCursor: string | null
+}
+
+/**
+ * Arguments for retrieving the archived sections of a project.
+ * @see https://developer.todoist.com/api/v1/#tag/Sections/operation/get_archived_sections_api_v1_sections_archived_get
+ */
+export type GetArchivedSectionsArgs = {
+    projectId: string
+    cursor?: string | null
+    limit?: number
+}
+
+/**
+ * Response from retrieving the archived sections of a project, most recently
+ * archived first.
+ * @see https://developer.todoist.com/api/v1/#tag/Sections/operation/get_archived_sections_api_v1_sections_archived_get
+ */
+export type GetArchivedSectionsResponse = {
+    results: Section[]
+    nextCursor: string | null
+    /**
+     * Total number of archived sections in the project, across all pages.
+     */
+    total: number
+    /**
+     * Completed-task counts for the sections in `results`, matched by
+     * `sectionId`. A section with no entry has no completed tasks.
+     */
+    completedInfo: SectionCompletedInfo[]
 }
 
 /**

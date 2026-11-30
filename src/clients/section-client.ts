@@ -1,5 +1,6 @@
 import {
     ENDPOINT_REST_SECTIONS,
+    ENDPOINT_REST_SECTIONS_ARCHIVED,
     ENDPOINT_REST_SECTIONS_SEARCH,
     SECTION_ARCHIVE,
     SECTION_UNARCHIVE,
@@ -7,6 +8,8 @@ import {
 import { isSuccess, request } from '../transport/http-client'
 import type {
     AddSectionArgs,
+    GetArchivedSectionsArgs,
+    GetArchivedSectionsResponse,
     GetSectionsArgs,
     GetSectionsResponse,
     SearchSectionsArgs,
@@ -14,8 +17,25 @@ import type {
     UpdateSectionArgs,
 } from '../types/sections'
 import { generatePath } from '../utils/request-helpers'
-import { IdSchema, validateSection, validateSectionArray } from '../utils/validators'
+import {
+    IdSchema,
+    validateSection,
+    validateSectionArray,
+    validateSectionCompletedInfoArray,
+} from '../utils/validators'
 import { BaseClient } from './base-client'
+
+/**
+ * The archived sections endpoint pages its own way: the sections are under
+ * `sections` rather than `results`, and `next_cursor` is left out on the last
+ * page rather than sent as `null`.
+ */
+type ArchivedSectionsPage = {
+    sections: unknown[]
+    completedInfo: unknown[]
+    total: number
+    nextCursor?: string
+}
 
 /**
  * Internal sub-client handling all section-domain endpoints.
@@ -59,6 +79,27 @@ export class SectionClient extends BaseClient {
         return {
             results: validateSectionArray(results),
             nextCursor,
+        }
+    }
+
+    async getArchivedSections(args: GetArchivedSectionsArgs): Promise<GetArchivedSectionsResponse> {
+        const {
+            data: { sections, nextCursor, total, completedInfo },
+        } = await request<ArchivedSectionsPage>({
+            httpMethod: 'GET',
+            baseUri: this.syncApiBase,
+            relativePath: ENDPOINT_REST_SECTIONS_ARCHIVED,
+            apiToken: this.authToken,
+            customFetch: this.customFetch,
+            customHeaders: this.customHeaders,
+            payload: args,
+        })
+
+        return {
+            results: validateSectionArray(sections),
+            nextCursor: nextCursor ?? null,
+            total,
+            completedInfo: validateSectionCompletedInfoArray(completedInfo),
         }
     }
 

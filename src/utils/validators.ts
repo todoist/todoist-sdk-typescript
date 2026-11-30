@@ -35,7 +35,7 @@ import {
     WorkspaceProjectSummarySchema,
     ProjectSchema,
 } from '../types/projects/types'
-import { SectionSchema } from '../types/sections/types'
+import { SectionCompletedInfoSchema, SectionSchema } from '../types/sections/types'
 import { type SyncResponse, SyncResponseSchema } from '../types/sync/response'
 import { CompletedTaskItemSchema, TaskSchema } from '../types/tasks/types'
 import {
@@ -138,6 +138,11 @@ export const {
 
 export const { validate: validateSection, validateArray: validateSectionArray } =
     createValidator(SectionSchema)
+
+export const {
+    validate: validateSectionCompletedInfo,
+    validateArray: validateSectionCompletedInfoArray,
+} = createValidator(SectionCompletedInfoSchema)
 
 export const { validate: validateLabel, validateArray: validateLabelArray } =
     createValidator(LabelSchema)
