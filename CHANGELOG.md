@@ -1,3 +1,9 @@
+## [24.2.2](https://github.com/todoist/todoist-sdk-typescript/compare/v24.2.1...v24.2.2) (2026-12-04)
+
+### Bug Fixes
+
+* **uploads:** require https on the default port for attachment URLs ([#805](https://github.com/todoist/todoist-sdk-typescript/issues/805)) ([95f0bac](https://github.com/todoist/todoist-sdk-typescript/commit/95f0bac5c7182de79657576198c151799ac9f342))
+
 ## [24.2.1](https://github.com/todoist/todoist-sdk-typescript/compare/v24.2.0...v24.2.1) (2026-11-30)
 
 ### Bug Fixes
