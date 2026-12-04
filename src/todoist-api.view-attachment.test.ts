@@ -215,6 +215,26 @@ describe('TodoistApi viewAttachment', () => {
                 api.viewAttachment('https://files.todoist.com.evil.com/file.png'),
             ).rejects.toThrow('Attachment URLs must be on a known Todoist attachment host')
         })
+
+        // A comment's fileUrl is set by whoever posted it, so the scheme and port matter as much
+        // as the host: plain http would carry the token in cleartext.
+        test.each([
+            'http://files.todoist.com/user_upload/file.png',
+            'https://files.todoist.com:8443/user_upload/file.png',
+            'http://todoist.b-cdn.net/uploads/file.png',
+        ])('rejects %s without making a request', async (fileUrl) => {
+            const customFetch = vi.fn<(url: string) => Promise<CustomFetchResponse>>()
+            const api = new TodoistApi('test-token', { customFetch })
+            const comment = createMockComment({
+                fileAttachment: { resourceType: 'file', fileUrl },
+            })
+            const expectedError =
+                'Attachment URLs must be on a known Todoist attachment host, over https on the default port'
+
+            await expect(api.viewAttachment(fileUrl)).rejects.toThrow(expectedError)
+            await expect(api.viewAttachment(comment)).rejects.toThrow(expectedError)
+            expect(customFetch).not.toHaveBeenCalled()
+        })
     })
 
     describe('with custom fetch', () => {

@@ -13,22 +13,25 @@ import { BaseClient } from './base-client'
  * It redirects to the CDN; on the cross-origin hop the runtime drops the
  * Authorization header, so the token never reaches the CDN.
  */
-const AUTHENTICATED_ATTACHMENT_HOST = 'files.todoist.com'
+const AUTHENTICATED_ATTACHMENT_ORIGIN = 'https://files.todoist.com'
 
 /**
  * CDN origins that serve attachments via pre-signed URLs. These are
  * third-party infrastructure and must never receive the auth token.
  */
-const CDN_ATTACHMENT_HOSTS = new Set(['todoist.b-cdn.net', 'd1ysz50cxb9zwl.cloudfront.net'])
+const CDN_ATTACHMENT_ORIGINS = new Set([
+    'https://todoist.b-cdn.net',
+    'https://d1ysz50cxb9zwl.cloudfront.net',
+])
 
 const MAX_ATTACHMENT_REDIRECTS = 5
 
 /**
  * Builds the request headers for an attachment fetch, attaching the Bearer
- * token only when the URL is on the first-party authenticated host.
+ * token only when the URL is on the first-party authenticated origin.
  */
 function buildAttachmentAuthHeaders(url: string, authToken: string): Record<string, string> {
-    return new URL(url).hostname === AUTHENTICATED_ATTACHMENT_HOST
+    return new URL(url).origin === AUTHENTICATED_ATTACHMENT_ORIGIN
         ? { Authorization: `Bearer ${authToken}` }
         : {}
 }
@@ -144,12 +147,15 @@ export class UploadClient extends BaseClient {
         }
 
         // Only allow known attachment origins, and only attach the auth token to the
-        // first-party authenticated host. This prevents the token leaking to other
+        // first-party authenticated one. Comparing origins rather than hostnames also pins
+        // https and the default port, so the token never goes out in cleartext, to other
         // todoist.com hosts (e.g. api.todoist.com) or to third-party CDN infrastructure.
-        const urlHostname = new URL(fileUrl).hostname
-        const isAuthenticatedHost = urlHostname === AUTHENTICATED_ATTACHMENT_HOST
-        if (!isAuthenticatedHost && !CDN_ATTACHMENT_HOSTS.has(urlHostname)) {
-            throw new Error('Attachment URLs must be on a known Todoist attachment host')
+        const urlOrigin = new URL(fileUrl).origin
+        const isAuthenticatedHost = urlOrigin === AUTHENTICATED_ATTACHMENT_ORIGIN
+        if (!isAuthenticatedHost && !CDN_ATTACHMENT_ORIGINS.has(urlOrigin)) {
+            throw new Error(
+                'Attachment URLs must be on a known Todoist attachment host, over https on the default port',
+            )
         }
 
         if (this.customFetch) {
