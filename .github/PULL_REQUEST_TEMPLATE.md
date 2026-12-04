@@ -4,22 +4,23 @@ Explain it the way you would if they sat next to you: plain words, short
 sentences, and any project term explained the first time you use it.
 
 The diff already shows how the code changed, so don't repeat it. In TL;DR, Why
-and What changes, don't name files, internal modules, helpers or schemas.
-Explain why the PR exists and what changes in behavior: what the SDK's methods,
-arguments, return values and errors do for the code that calls them. Public
-names callers use, such as a method, an argument or an exported type, are fine
-when they help; a new method can be the point of the PR. A refactor may name the
-symbol it moves or renames when that is the point of the PR.
+and What changes, don't name internal files, functions, types or modules.
+Explain why the PR exists and what changes in behavior: what the methods, their
+arguments, their return values and their errors do for the code that calls them.
+Public methods, arguments and exported types are what callers write, so name
+them when they help. A refactor may name the symbol it moves or renames when
+that is the point of the PR.
 
-If the description doesn't fit on one screen, cut it or link to the issue.
-Omit sections that don't apply, with their headings and placeholders.
-Remove all instructional HTML comments from the final PR description.
--->
+This repository is public. Don't link internal threads, documents or private
+repositories, and don't paste real user data or tokens.
 
-<!--
-Use a Conventional Commits PR title (see CONTRIBUTING.md). semantic-release reads
-it to pick the version: `feat:` is a minor, `fix:` a patch, and a `!` after the
-type (`feat!:`) a major.
+If the description doesn't fit on one screen, cut it or link to the issue. Omit
+sections that don't apply, with their headings and placeholders. Remove all
+instructional HTML comments from the final PR description.
+
+The PR title becomes the squash commit and sets the release: `feat:` is a minor,
+`fix:` and `perf:` a patch, and `!` (as in `feat!:`) a major. Other types don't
+release.
 -->
 
 ## ⚡ TL;DR
@@ -37,28 +38,34 @@ problem. If a number helps, show it, and say how you measured it.
 ## 🛠 What changes
 
 <!--
-Describe what changes in behavior, not in the code. For a change to a flow, a
-before/after example or a Mermaid diagram often says more than paragraphs.
+Describe what changes in behavior, not in the code. A before/after example of a
+call and its result often says more than paragraphs. For a change to a flow, use
+a before/after Mermaid diagram.
 
-If callers must change their code, say what they change, and mark the title as
-breaking. Add only if relevant, one sentence each: a trade-off, a known gap.
+If callers must change anything, such as a method, an argument, a return value
+or an exported type, say what they change and mark the title with `!`.
+
+Add only if relevant, one sentence each: a trade-off, a known gap.
 
 If the PR is part of a stack, describe only what it adds on top of the PR below it.
 -->
 
 ## 🔗 Reference
 
-<!-- GitHub issues (Closes #...), the Todoist API docs, and related PRs. -->
+<!-- GitHub issues (Closes #...) and related PRs. -->
 
 ## 🧪 Test plan
 
 <!--
-Steps a reviewer can run to see the change, with checkboxes for what to check.
-For a method, call it on a test account from a build of this branch, or check
-the raw API response with `npm run api:request`. Don't list the checks CI runs.
+Steps a reviewer can run, with checkboxes for what to check. Call the changed
+method on a test account from a build of this branch, or check the raw API
+response with `npm run api:request`. Don't list `npm run verify` or other checks
+CI runs.
 
-If manual checks don't apply, replace the steps with a brief reason, e.g. "Not
-applicable: this PR only changes tests; green CI is sufficient."
+End with a "Not verified:" line for anything you couldn't check, such as the
+real Todoist API or an app built against the change. If manual testing doesn't
+apply, replace the steps with a brief reason, e.g. "Not applicable: this PR only
+changes tests; green CI is enough."
 
 Example:
 1. Build this branch and call the changed method from a short script.
