@@ -8,11 +8,7 @@ export const TEMPLATE_SOURCES = ['todoist', 'user'] as const
 /** Whether a template is curated by Doist (`'todoist'`) or saved by a user (`'user'`). */
 export type TemplateSource = (typeof TEMPLATE_SOURCES)[number]
 
-// Template discovery reports curated templates as `todoist`, but the user template
-// routes document `doist` for the same thing. Accept both and keep one spelling.
-export const TemplateSourceSchema = z
-    .enum([...TEMPLATE_SOURCES, 'doist'])
-    .transform((source): TemplateSource => (source === 'doist' ? 'todoist' : source))
+export const TemplateSourceSchema = z.enum(TEMPLATE_SOURCES)
 
 export const TemplatePersonSchema = z.object({
     userId: z.string().nullable().optional(),
