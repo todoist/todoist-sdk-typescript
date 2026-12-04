@@ -222,6 +222,8 @@ describe('TodoistApi viewAttachment', () => {
             'http://files.todoist.com/user_upload/file.png',
             'https://files.todoist.com:8443/user_upload/file.png',
             'http://todoist.b-cdn.net/uploads/file.png',
+            'https://todoist.b-cdn.net:8443/uploads/file.png',
+            'blob:https://files.todoist.com/0f2b6c1e-6a4b-4f3e-9d4c-1b2a3c4d5e6f',
         ])('rejects %s without making a request', async (fileUrl) => {
             const customFetch = vi.fn<(url: string) => Promise<CustomFetchResponse>>()
             const api = new TodoistApi('test-token', { customFetch })

@@ -150,9 +150,13 @@ export class UploadClient extends BaseClient {
         // first-party authenticated one. Comparing origins rather than hostnames also pins
         // https and the default port, so the token never goes out in cleartext, to other
         // todoist.com hosts (e.g. api.todoist.com) or to third-party CDN infrastructure.
-        const urlOrigin = new URL(fileUrl).origin
-        const isAuthenticatedHost = urlOrigin === AUTHENTICATED_ATTACHMENT_ORIGIN
-        if (!isAuthenticatedHost && !CDN_ATTACHMENT_ORIGINS.has(urlOrigin)) {
+        // The protocol is checked too: a `blob:` URL reports the origin it embeds.
+        const url = new URL(fileUrl)
+        const isAuthenticatedHost = url.origin === AUTHENTICATED_ATTACHMENT_ORIGIN
+        if (
+            url.protocol !== 'https:' ||
+            (!isAuthenticatedHost && !CDN_ATTACHMENT_ORIGINS.has(url.origin))
+        ) {
             throw new Error(
                 'Attachment URLs must be on a known Todoist attachment host, over https on the default port',
             )
