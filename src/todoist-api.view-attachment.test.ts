@@ -224,6 +224,7 @@ describe('TodoistApi viewAttachment', () => {
             'http://todoist.b-cdn.net/uploads/file.png',
             'https://todoist.b-cdn.net:8443/uploads/file.png',
             'blob:https://files.todoist.com/0f2b6c1e-6a4b-4f3e-9d4c-1b2a3c4d5e6f',
+            'https://user:pw@files.todoist.com/user_upload/file.png',
         ])('rejects %s without making a request', async (fileUrl) => {
             const customFetch = vi.fn<(url: string) => Promise<CustomFetchResponse>>()
             const api = new TodoistApi('test-token', { customFetch })
@@ -236,6 +237,32 @@ describe('TodoistApi viewAttachment', () => {
             await expect(api.viewAttachment(fileUrl)).rejects.toThrow(expectedError)
             await expect(api.viewAttachment(comment)).rejects.toThrow(expectedError)
             expect(customFetch).not.toHaveBeenCalled()
+        })
+
+        // `\` reads as `/` to the check, but another parser could take evil.example as the host,
+        // so customFetch must get the URL as checked rather than the raw string.
+        test('passes customFetch the URL as checked, not the raw string', async () => {
+            const customFetch = vi.fn<(url: string) => Promise<CustomFetchResponse>>()
+            customFetch.mockResolvedValue({
+                ok: true,
+                status: 200,
+                statusText: 'OK',
+                headers: {},
+                text: () => Promise.resolve(''),
+                json: () => Promise.resolve({}),
+            })
+            const api = new TodoistApi('test-token', { customFetch })
+
+            await api.viewAttachment('https://files.todoist.com\\@evil.example/a.png')
+
+            expect(customFetch).toHaveBeenCalledWith(
+                'https://files.todoist.com/@evil.example/a.png',
+                {
+                    method: 'GET',
+                    headers: { Authorization: 'Bearer test-token' },
+                    redirect: 'manual',
+                },
+            )
         })
     })
 

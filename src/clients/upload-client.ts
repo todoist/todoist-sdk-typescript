@@ -151,10 +151,14 @@ export class UploadClient extends BaseClient {
         // https and the default port, so the token never goes out in cleartext, to other
         // todoist.com hosts (e.g. api.todoist.com) or to third-party CDN infrastructure.
         // The protocol is checked too: a `blob:` URL reports the origin it embeds.
+        // The checked URL, not the raw string, is what gets fetched: a `customFetch` that
+        // parses URLs differently (`\` or userinfo) could otherwise reach another host.
         const url = new URL(fileUrl)
         const isAuthenticatedHost = url.origin === AUTHENTICATED_ATTACHMENT_ORIGIN
         if (
             url.protocol !== 'https:' ||
+            url.username ||
+            url.password ||
             (!isAuthenticatedHost && !CDN_ATTACHMENT_ORIGINS.has(url.origin))
         ) {
             throw new Error(
@@ -168,7 +172,7 @@ export class UploadClient extends BaseClient {
             // the token. See customFetchFollowingRedirects for details.
             const response = await customFetchFollowingRedirects(
                 this.customFetch,
-                fileUrl,
+                url.href,
                 this.authToken,
             )
 
@@ -187,7 +191,7 @@ export class UploadClient extends BaseClient {
             method: 'GET',
             headers: isAuthenticatedHost ? { Authorization: `Bearer ${this.authToken}` } : {},
         }
-        const response = await fetch(fileUrl, fetchOptions)
+        const response = await fetch(url.href, fetchOptions)
 
         if (!response.ok) {
             throw new Error(`Failed to fetch attachment: ${response.status} ${response.statusText}`)
