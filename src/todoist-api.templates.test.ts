@@ -72,24 +72,10 @@ describe('TodoistApi template endpoints', () => {
     })
 
     describe('exportTemplateAsUrl', () => {
-        test('returns file URL from rest client', async () => {
-            const mockResponse = {
-                file_name: 'template.csv',
-                file_url: 'https://example.com/template.csv',
-            }
-            server.use(
-                http.get(`${getSyncBaseUri()}templates/url`, () => {
-                    return HttpResponse.json(mockResponse, { status: 200 })
-                }),
-            )
+        test('is not offered, so no client creates a public link that never expires', () => {
             const api = getTarget()
 
-            const result = await api.exportTemplateAsUrl({ projectId: '123' })
-
-            expect(result).toMatchObject({
-                fileName: 'template.csv',
-                fileUrl: 'https://example.com/template.csv',
-            })
+            expect('exportTemplateAsUrl' in api).toBe(false)
         })
     })
 

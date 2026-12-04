@@ -167,8 +167,6 @@ import {
 } from './types/tasks'
 import {
     ExportProjectAsCsvArgs,
-    ExportTemplateUrlArgs,
-    ExportTemplateUrlResponse,
     AddProjectFromCsvArgs,
     AddProjectFromCsvResponse,
     AddProjectFromTemplateIdArgs,
@@ -1720,16 +1718,6 @@ export class TodoistApi {
      */
     async exportProjectAsCsv(args: ExportProjectAsCsvArgs): Promise<string> {
         return this.templateClient.exportProjectAsCsv(args)
-    }
-
-    /**
-     * Exports a project as a template URL.
-     *
-     * @param args - Arguments including project ID and optional date format preference.
-     * @returns A promise that resolves to the file name and URL.
-     */
-    async exportTemplateAsUrl(args: ExportTemplateUrlArgs): Promise<ExportTemplateUrlResponse> {
-        return this.templateClient.exportTemplateAsUrl(args)
     }
 
     /**
