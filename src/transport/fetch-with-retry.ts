@@ -28,7 +28,6 @@ export async function fetchWithRetry<T = unknown>(args: {
 }): Promise<HttpResponse<T>> {
     const { url, options = {}, retryConfig = {}, customFetch } = args
     const config = { ...DEFAULT_RETRY_CONFIG, ...retryConfig }
-    const { timeout, signal: userSignal, ...fetchOptions } = options
 
     // Each attempt gets its own timeout from `options.timeout`, none when it is unset.
     const send = withTimeout(resolveFetch(customFetch))
@@ -37,7 +36,7 @@ export async function fetchWithRetry<T = unknown>(args: {
     for (let attempt = 0; attempt <= config.retries; attempt++) {
         try {
             // The timeout covers reading the body too.
-            const fetchResponse = await send(url, { ...fetchOptions, signal: userSignal, timeout })
+            const fetchResponse = await send(url, options)
 
             // Check if the response is successful
             if (!fetchResponse.ok) {

@@ -1,6 +1,6 @@
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { brotliCompressSync, deflateSync, gzipSync } from 'node:zlib'
+import { brotliCompressSync, deflateSync, gzipSync, zstdCompressSync } from 'node:zlib'
 import { closeDefaultTransports } from '@todoist/sdk-core'
 import { useRealTransport } from '../test-utils/transport-seam'
 import { request } from './http-client'
@@ -23,12 +23,15 @@ const ENCODERS = {
     gzip: gzipSync,
     deflate: deflateSync,
     br: brotliCompressSync,
+    zstd: zstdCompressSync,
 } as const
 
 let httpServer: Server
 let baseUri: string
 // How many connections the server has accepted, to tell a reused connection from a new one.
 let connections = 0
+// Resolves once every connection the server accepted so far has closed.
+const openConnections = new Set<Promise<void>>()
 
 beforeAll(async () => {
     httpServer = await new Promise<Server>((resolve) => {
@@ -52,8 +55,15 @@ beforeAll(async () => {
             })
             res.end(encoded)
         })
-        s.on('connection', () => {
+        s.on('connection', (socket) => {
             connections++
+            const closed = new Promise<void>((resolve) => {
+                socket.once('close', () => {
+                    openConnections.delete(closed)
+                    resolve()
+                })
+            })
+            openConnections.add(closed)
         })
         s.listen(0, '127.0.0.1', () => resolve(s))
     })
@@ -111,7 +121,7 @@ describe('the real transport', () => {
 
         // The 1ms keep-alive closes an idle connection straight away, so a
         // short-lived process can exit without waiting on it.
-        await new Promise((resolve) => setTimeout(resolve, 50))
+        await Promise.all(openConnections)
         await getTasks()
 
         expect(connections).toBe(opened + 1)
