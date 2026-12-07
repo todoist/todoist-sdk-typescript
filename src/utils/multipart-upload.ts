@@ -1,7 +1,11 @@
 import { createMultipartBody, toFilePart, type UploadFile } from '@todoist/sdk-core'
 import { request } from '../transport/http-client'
+import { TodoistArgumentError } from '../types/errors'
 import type { CustomFetch, CustomHeaders } from '../types/http'
 import { withTodoistArgumentError } from './request-helpers'
+
+/** sdk-core's own wording for bytes without a name, used for a stream too. */
+const STREAM_FILE_NAME_REQUIRED = 'fileName is required when uploading bytes or a stream'
 
 type UploadMultipartFileArgs = {
     baseUrl: string
@@ -75,6 +79,11 @@ async function toUploadFile(
             file: await fsModule.openAsBlob(file),
             fileName: fileName || pathModule.basename(file),
         }
+    }
+    // Checked before the adapter is made: a web stream starts pulling as soon as
+    // it exists, which would leave the caller's stream half read.
+    if (!fileName) {
+        throw new TodoistArgumentError(STREAM_FILE_NAME_REQUIRED)
     }
     return { file: toWebStream(file), fileName }
 }

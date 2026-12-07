@@ -198,23 +198,26 @@ describe('uploadMultipartFile', () => {
             expect(captured.getRawBody()).toContain('string-chunk')
         })
 
-        test('throws error when stream provided without fileName', async () => {
-            const mockStream = new Readable()
+        test('throws error when stream provided without fileName, leaving it unread', async () => {
+            const stream = Readable.from([Buffer.from('never-read')])
 
             const error = await uploadMultipartFile({
                 baseUrl: baseUrl,
                 authToken: authToken,
                 endpoint: endpoint,
-                file: mockStream,
+                file: stream,
                 fileName: undefined,
                 additionalFields: {},
             }).catch((e: unknown) => e)
+            // Give a stream adapter, had one been made, the chance to pull.
+            await new Promise((resolve) => setImmediate(resolve))
 
             expect(error).toBeInstanceOf(TodoistArgumentError)
             expect(error).toHaveProperty(
                 'message',
                 'fileName is required when uploading bytes or a stream',
             )
+            expect(stream.readableDidRead).toBe(false)
         })
     })
 
