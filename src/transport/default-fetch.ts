@@ -6,7 +6,7 @@ import type { CustomFetch } from '../types/http'
  * positive value, so 1ms effectively turns keep-alive off: a short-lived CLI
  * process doesn't stay open waiting on idle sockets.
  */
-export const KEEP_ALIVE_TIMEOUT_MS = 1
+const KEEP_ALIVE_TIMEOUT_MS = 1
 
 /**
  * The fetch requests go through when the client has no `customFetch`:
