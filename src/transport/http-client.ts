@@ -1,10 +1,4 @@
-import {
-    createApiClient,
-    serializeQuery,
-    type ApiRequestError,
-    type Fetch,
-    type FetchResponse,
-} from '@todoist/sdk-core'
+import { createApiClient, type ApiRequestError } from '@todoist/sdk-core'
 import { TodoistRequestError } from '../types/errors'
 import type { CustomFetch, CustomHeaders, HttpMethod, HttpResponse } from '../types/http'
 import { isHttpError } from '../types/http'
@@ -36,11 +30,6 @@ type RequestArgs = {
     customFetch?: CustomFetch
     /** Top-level response fields whose map keys are identifiers, left out of camel-casing. */
     opaqueKeyMaps?: ReadonlySet<string>
-}
-
-/** The Todoist API reads an array in a query string as JSON (`ids=["a","b"]`). */
-export function paramsSerializer(params: Record<string, unknown>): string {
-    return serializeQuery(params, { arrayFormat: 'json' })
 }
 
 /** sdk-core's error for a request, as the {@link TodoistRequestError} callers get. */
@@ -110,21 +99,14 @@ export async function request<T>(args: RequestArgs): Promise<HttpResponse<T>> {
     // Capture original stack for better error reporting
     const originalStack = new Error()
 
-    // The last response, for its status text, which sdk-core doesn't pass on.
-    let lastResponse: FetchResponse | undefined
-    const send = resolveFetch(customFetch)
-    async function fetchNotingResponse(...fetchArgs: Parameters<Fetch>): Promise<FetchResponse> {
-        lastResponse = await send(...fetchArgs)
-        return lastResponse
-    }
-
     const client = createApiClient({
         baseUrl: baseUri,
         token: apiToken || undefined,
-        fetch: fetchNotingResponse,
+        fetch: resolveFetch(customFetch),
         timeout: REQUEST_TIMEOUT_MS,
         keyCase: 'snake_case',
         verbatimKeys: VERBATIM_FIELDS,
+        // The Todoist API reads an array in a query string as JSON (`ids=["a","b"]`).
         arrayFormat: 'json',
         headers: customHeaders,
         requestIds: REQUEST_ID_POLICY,
@@ -144,7 +126,8 @@ export async function request<T>(args: RequestArgs): Promise<HttpResponse<T>> {
         return {
             data: response.data,
             status: response.status,
-            statusText: lastResponse?.statusText ?? '',
+            // sdk-core doesn't pass the status text on, and nothing reads it.
+            statusText: '',
             headers: headersToRecord(response.headers),
         }
     } catch (error: unknown) {
