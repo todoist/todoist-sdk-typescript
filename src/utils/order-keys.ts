@@ -14,6 +14,16 @@ function assertNeighborsInOrder(before: string | null, after: string | null): vo
     }
 }
 
+function assertWholeCount(count: number): void {
+    // `fractional-indexing` returns the wrong number of keys for such a count at the end of a
+    // list, and overflows the stack between two keys.
+    if (!Number.isInteger(count) || count < 0) {
+        throw new TodoistArgumentError(
+            `Cannot generate ${count} order keys: count must be a whole number, 0 or more.`,
+        )
+    }
+}
+
 function assertAcceptedLength(key: string): void {
     if (key.length > MAX_ORDER_KEY_LENGTH) {
         throw new TodoistArgumentError(
@@ -62,8 +72,9 @@ export function generateOrderKeyBetween(before: string | null, after: string | n
  * @param after - The key of the item after the new positions, or `null` for the end of the list.
  * @param count - How many keys to generate: a whole number, 0 or more.
  * @returns `count` increasing keys, all after `before` and before `after`.
- * @throws {TodoistArgumentError} When `before` does not sort strictly before `after`, or when a
- * new key is longer than the 100 characters the Todoist API accepts.
+ * @throws {TodoistArgumentError} When `before` does not sort strictly before `after`, when `count`
+ * is not a whole number of 0 or more, or when a new key is longer than the 100 characters the
+ * Todoist API accepts.
  */
 export function generateOrderKeysBetween(
     before: string | null,
@@ -71,6 +82,7 @@ export function generateOrderKeysBetween(
     count: number,
 ): string[] {
     assertNeighborsInOrder(before, after)
+    assertWholeCount(count)
     const keys = generateNKeysBetween(before, after, count)
     keys.forEach(assertAcceptedLength)
     return keys

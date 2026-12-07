@@ -60,7 +60,7 @@ generateOrderKeysBetween('a1', 'a2', 3) // ['a1G', 'a1V', 'a1l']
 generateOrderKeysBetween(null, null, 3) // ['a0', 'a1', 'a2']
 ```
 
-Both throw a `TodoistArgumentError` when the neighbors are equal or in the wrong order, and when the new key would be longer than 100 characters. [Edge Cases](#edge-cases) says what to do in each case.
+Both throw a `TodoistArgumentError` when the neighbors are equal or in the wrong order, and when the new key would be longer than 100 characters. `generateOrderKeysBetween` also throws one when `count` is not a whole number of 0 or more. [Edge Cases](#edge-cases) says what to do in each case.
 
 ## Writing a Key
 
