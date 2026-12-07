@@ -390,7 +390,7 @@ export class TodoistApi {
                 customHeaders: this.customHeaders,
             },
             syncRequest,
-            { requestId, hasSyncCommands: Boolean(syncRequest.commands?.length) },
+            { requestId },
         )
     }
 

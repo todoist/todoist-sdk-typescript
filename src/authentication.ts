@@ -396,7 +396,6 @@ export async function revokeToken(
         apiToken: undefined,
         payload: requestBody,
         requestId: undefined,
-        hasSyncCommands: false,
         customHeaders: customHeaders,
         customFetch,
     })

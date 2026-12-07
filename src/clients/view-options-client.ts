@@ -19,7 +19,7 @@ export class ViewOptionsClient extends BaseClient {
         await performSyncRequest(
             this.syncContext,
             { commands: [createCommand('view_options_set', args)] },
-            { requestId, hasSyncCommands: true },
+            { requestId },
         )
     }
 
@@ -27,7 +27,7 @@ export class ViewOptionsClient extends BaseClient {
         await performSyncRequest(
             this.syncContext,
             { commands: [createCommand('view_options_delete', args)] },
-            { requestId, hasSyncCommands: true },
+            { requestId },
         )
     }
 }
