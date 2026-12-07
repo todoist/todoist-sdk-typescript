@@ -1,8 +1,8 @@
 import { z } from 'zod'
 
 /**
- * A task's place in one of the user's own orderings. Rows sort by comparing `orderKey`
- * as plain strings within a scope.
+ * A task's place in one of the user's own orderings. Within a scope, rows sort by
+ * `orderKey` compared by code unit (`<`), not with `localeCompare`.
  */
 export const UserItemOrderSchema = z.looseObject({
     itemId: z.string(),
