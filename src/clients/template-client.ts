@@ -71,7 +71,7 @@ import { BaseClient } from './base-client'
  */
 export class TemplateClient extends BaseClient {
     private get templatesApiBase(): string {
-        // A profile on a newer API version than the templates' v1.6 uses its own version.
+        // The default profile keeps templates on v1.6; any other profile uses its own version.
         return this.profile.apiVersion === API_VERSION
             ? getTemplatesBaseUri(this.syncApiBase)
             : this.syncApiBase

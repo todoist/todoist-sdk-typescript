@@ -81,7 +81,8 @@ class ExperimentalTodoistApi extends DefaultTodoistApi {
             ...options,
             [API_PROFILE]: EXPERIMENTAL_API_PROFILE,
         }
-        super(authToken, profiled)
+        // A string is passed on unchanged, so the base constructor rejects it.
+        super(authToken, typeof options === 'string' ? options : profiled)
     }
 }
 

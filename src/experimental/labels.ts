@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type {
     AddLabelArgs as DefaultAddLabelArgs,
+    GetLabelsResponse as DefaultGetLabelsResponse,
     UpdateLabelArgs as DefaultUpdateLabelArgs,
 } from '../types/labels/requests'
 import { LabelSchema as DefaultLabelSchema } from '../types/labels/types'
@@ -13,10 +14,7 @@ export const LabelSchema = DefaultLabelSchema.omit({ order: true }).extend({
 export type Label = z.infer<typeof LabelSchema>
 
 /** Response from retrieving labels. */
-export type GetLabelsResponse = {
-    results: Label[]
-    nextCursor: string | null
-}
+export type GetLabelsResponse = Omit<DefaultGetLabelsResponse, 'results'> & { results: Label[] }
 
 /** Arguments for creating a new label. `orderKey` sets its position. */
 export type AddLabelArgs = Omit<DefaultAddLabelArgs, 'order'> & { orderKey?: string }
