@@ -518,6 +518,7 @@ describe('TodoistApi sync endpoint', () => {
             mockApiResponse({
                 endpoint: `${getSyncBaseUri()}${ENDPOINT_SYNC}`,
                 data: {
+                    full_sync: false,
                     user_item_orders: [
                         {
                             item_id: '6Jf8VQXxpwv56VQ7',
