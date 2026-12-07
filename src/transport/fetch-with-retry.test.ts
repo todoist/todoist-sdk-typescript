@@ -1,10 +1,13 @@
 import { NetworkError } from '@todoist/sdk-core'
-import { afterEach, describe, expect, test, vi } from 'vitest'
+import { routeDefaultFetchToGlobal } from '@todoist/sdk-core/testing'
+import { afterAll, afterEach, describe, expect, test, vi } from 'vitest'
 import type { CustomFetch, CustomFetchResponse } from '../types/http'
 import { fetchWithRetry } from './fetch-with-retry'
 
-// The suite's transport seam routes sdk-core's default fetch to the global
-// `fetch`, so stubbing the global `fetch` stands in for the default transport.
+// Route sdk-core's default fetch to the global `fetch`, so that stubbing the
+// global `fetch` stands in for the default transport.
+const undoRouting = routeDefaultFetchToGlobal()
+afterAll(undoRouting)
 
 describe('fetchWithRetry', () => {
     const originalFetch = global.fetch

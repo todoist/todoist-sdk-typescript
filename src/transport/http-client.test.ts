@@ -25,13 +25,13 @@ describe('httpClient', () => {
         const url = `${DEFAULT_BASE_URI}${DEFAULT_ENDPOINT}`
 
         server.use(
-            http.get(url, ({ request }) => {
+            http.get(url, async ({ request }) => {
                 const headers: Record<string, string> = {}
                 request.headers.forEach((value, key) => {
                     headers[key] = value
                 })
 
-                captureRequest({ request, body: undefined })
+                await captureRequest(request)
 
                 return HttpResponse.json(DEFAULT_RESPONSE_DATA, { status: 200 })
             }),
@@ -58,8 +58,8 @@ describe('httpClient', () => {
         const url = `${DEFAULT_BASE_URI}${DEFAULT_ENDPOINT}`
 
         server.use(
-            http.get(url, ({ request }) => {
-                captureRequest({ request, body: undefined })
+            http.get(url, async ({ request }) => {
+                await captureRequest(request)
                 return HttpResponse.json(DEFAULT_RESPONSE_DATA, { status: 200 })
             }),
         )
@@ -80,8 +80,8 @@ describe('httpClient', () => {
         const url = `${DEFAULT_BASE_URI}${DEFAULT_ENDPOINT}`
 
         server.use(
-            http.post(url, ({ request }) => {
-                captureRequest({ request, body: undefined })
+            http.post(url, async ({ request }) => {
+                await captureRequest(request)
                 return HttpResponse.json(DEFAULT_RESPONSE_DATA, { status: 200 })
             }),
         )
@@ -110,8 +110,8 @@ describe('httpClient', () => {
         'POST to %s sends no automatic request id',
         async (baseUri) => {
             server.use(
-                http.post(`${baseUri}${DEFAULT_ENDPOINT}`, ({ request }) => {
-                    captureRequest({ request, body: undefined })
+                http.post(`${baseUri}${DEFAULT_ENDPOINT}`, async ({ request }) => {
+                    await captureRequest(request)
                     return HttpResponse.json(DEFAULT_RESPONSE_DATA, { status: 200 })
                 }),
             )
@@ -159,8 +159,8 @@ describe('httpClient', () => {
     test('a POST keeps the request id the caller passes, on /api/v1/ too', async () => {
         const baseUri = 'https://api.todoist.com/api/v1/'
         server.use(
-            http.post(`${baseUri}${DEFAULT_ENDPOINT}`, ({ request }) => {
-                captureRequest({ request, body: undefined })
+            http.post(`${baseUri}${DEFAULT_ENDPOINT}`, async ({ request }) => {
+                await captureRequest(request)
                 return HttpResponse.json(DEFAULT_RESPONSE_DATA, { status: 200 })
             }),
         )
@@ -178,8 +178,8 @@ describe('httpClient', () => {
 
     test('GET request converts camelCase parameters to snake_case in URL', async () => {
         server.use(
-            http.get(`${DEFAULT_BASE_URI}${DEFAULT_ENDPOINT}`, ({ request }) => {
-                captureRequest({ request, body: undefined })
+            http.get(`${DEFAULT_BASE_URI}${DEFAULT_ENDPOINT}`, async ({ request }) => {
+                await captureRequest(request)
                 return HttpResponse.json(DEFAULT_RESPONSE_DATA, { status: 200 })
             }),
         )
@@ -209,8 +209,7 @@ describe('httpClient', () => {
     test('POST request with JSON payload', async () => {
         server.use(
             http.post(`${DEFAULT_BASE_URI}${DEFAULT_ENDPOINT}`, async ({ request }) => {
-                const body = await request.json()
-                captureRequest({ request, body })
+                await captureRequest(request)
                 return HttpResponse.json(DEFAULT_RESPONSE_DATA, { status: 200 })
             }),
         )

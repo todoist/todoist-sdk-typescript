@@ -28,7 +28,7 @@ Write the expected value out as literals (a lookup table or `it.each` rows are f
 
 ## 4. Mock only real boundaries
 
-The boundary here is the HTTP API, mocked with msw: a handler per request (`server.use(...)`, 290 or so), and the transport seam in `src/test-utils/transport-seam.ts` that routes sdk-core's default fetch to the global `fetch` so msw sees the requests. Other boundaries: the file system (`vi.mock('fs')` in the upload tests) and a `customFetch` passed to `TodoistApi`. A real local HTTP server in `src/transport/real-transport.test.ts` is fine.
+The boundary here is the HTTP API, mocked with msw: a handler per request (`server.use(...)`, 290 or so), set up by sdk-core's API mock in `src/test-utils/msw-setup.ts`, which routes sdk-core's default fetch to the global `fetch` so msw sees the requests. Other boundaries: the file system (`vi.mock('fs')` in the upload tests) and a `customFetch` passed to `TodoistApi`. A real local HTTP server in `src/transport/real-transport.test.ts` is fine.
 
 | Flag                                                                                     | Fine                                                                                                                                                                       |
 | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

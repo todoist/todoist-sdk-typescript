@@ -21,8 +21,8 @@ function getTarget() {
 describe('TodoistApi headers option', () => {
     test('sends configured headers on sub-client REST requests', async () => {
         server.use(
-            http.get(`${getSyncBaseUri()}${ENDPOINT_REST_TASKS}/123`, ({ request }) => {
-                captureRequest({ request, body: undefined })
+            http.get(`${getSyncBaseUri()}${ENDPOINT_REST_TASKS}/123`, async ({ request }) => {
+                await captureRequest(request)
                 return HttpResponse.json(DEFAULT_TASK, { status: 200 })
             }),
         )
@@ -36,8 +36,8 @@ describe('TodoistApi headers option', () => {
 
     test('sends configured headers on Sync API requests', async () => {
         server.use(
-            http.post(`${getSyncBaseUri()}${ENDPOINT_SYNC}`, ({ request }) => {
-                captureRequest({ request, body: undefined })
+            http.post(`${getSyncBaseUri()}${ENDPOINT_SYNC}`, async ({ request }) => {
+                await captureRequest(request)
                 return HttpResponse.json({ sync_token: 'token123' }, { status: 200 })
             }),
         )
@@ -52,8 +52,8 @@ describe('TodoistApi headers option', () => {
 
     test('sends configured headers on multipart uploads', async () => {
         server.use(
-            http.post(`${getSyncBaseUri()}${ENDPOINT_REST_UPLOADS}`, ({ request }) => {
-                captureRequest({ request, body: undefined })
+            http.post(`${getSyncBaseUri()}${ENDPOINT_REST_UPLOADS}`, async ({ request }) => {
+                await captureRequest(request)
                 return HttpResponse.json(
                     snakeCaseKeys({
                         fileUrl: 'https://files.todoist.com/uploads/test-file.pdf',
@@ -80,10 +80,13 @@ describe('TodoistApi headers option', () => {
 
     test('sends configured headers on backup downloads', async () => {
         server.use(
-            http.get(`${getSyncBaseUri()}${ENDPOINT_REST_BACKUPS_DOWNLOAD}`, ({ request }) => {
-                captureRequest({ request, body: undefined })
-                return new HttpResponse('binary-content', { status: 200 })
-            }),
+            http.get(
+                `${getSyncBaseUri()}${ENDPOINT_REST_BACKUPS_DOWNLOAD}`,
+                async ({ request }) => {
+                    await captureRequest(request)
+                    return new HttpResponse('binary-content', { status: 200 })
+                },
+            ),
         )
 
         await getTarget().downloadBackup({ file: 'backup123.zip' })
@@ -117,8 +120,8 @@ describe('TodoistApi headers option', () => {
     test('does not send configured headers on attachment downloads', async () => {
         const fileUrl = 'https://files.todoist.com/user_upload/v2/123/file.png'
         server.use(
-            http.get(fileUrl, ({ request }) => {
-                captureRequest({ request, body: undefined })
+            http.get(fileUrl, async ({ request }) => {
+                await captureRequest(request)
                 return new HttpResponse(new Uint8Array([137, 80, 78, 71]), { status: 200 })
             }),
         )
@@ -130,8 +133,8 @@ describe('TodoistApi headers option', () => {
 
     test('cannot replace the Authorization header', async () => {
         server.use(
-            http.get(`${getSyncBaseUri()}${ENDPOINT_REST_TASKS}/123`, ({ request }) => {
-                captureRequest({ request, body: undefined })
+            http.get(`${getSyncBaseUri()}${ENDPOINT_REST_TASKS}/123`, async ({ request }) => {
+                await captureRequest(request)
                 return HttpResponse.json(DEFAULT_TASK, { status: 200 })
             }),
         )
@@ -147,8 +150,8 @@ describe('TodoistApi headers option', () => {
     describe('as a function', () => {
         function mockTaskEndpoint() {
             server.use(
-                http.get(`${getSyncBaseUri()}${ENDPOINT_REST_TASKS}/123`, ({ request }) => {
-                    captureRequest({ request, body: undefined })
+                http.get(`${getSyncBaseUri()}${ENDPOINT_REST_TASKS}/123`, async ({ request }) => {
+                    await captureRequest(request)
                     return HttpResponse.json(DEFAULT_TASK, { status: 200 })
                 }),
             )
