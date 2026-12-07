@@ -1,5 +1,6 @@
 import {
     getAuthorizationUrl,
+    getAuthStateParameter,
     getAuthToken,
     refreshAuthToken,
     revokeToken,
@@ -9,7 +10,14 @@ import {
 } from './authentication'
 import { getAuthBaseUri, getSyncBaseUri } from './consts/endpoints'
 import { assertInstance } from './test-utils/asserts'
-import { server, http, HttpResponse } from './test-utils/msw-setup'
+import {
+    captureRequest,
+    getAllRequests,
+    getLastRequest,
+    server,
+    http,
+    HttpResponse,
+} from './test-utils/msw-setup'
 import { TodoistRequestError } from './types'
 
 describe('authentication', () => {
@@ -78,6 +86,15 @@ describe('authentication', () => {
         })
     })
 
+    describe('getAuthStateParameter', () => {
+        test('returns 128 random bits as 32 hex characters', () => {
+            const state = getAuthStateParameter()
+
+            expect(state).toMatch(/^[0-9a-f]{32}$/)
+            expect(getAuthStateParameter()).not.toEqual(state)
+        })
+    })
+
     describe('getAuthToken', () => {
         const defaultAuthRequest = {
             clientId: 'SomeId',
@@ -86,10 +103,9 @@ describe('authentication', () => {
         }
 
         test('sends the code with grant_type and returns the token', async () => {
-            let capturedBody: unknown = null
             server.use(
                 http.post('https://todoist.com/oauth/access_token', async ({ request }) => {
-                    capturedBody = await request.json()
+                    await captureRequest(request)
                     return HttpResponse.json(
                         { access_token: 'AToken', token_type: 'Bearer' },
                         { status: 200 },
@@ -99,7 +115,7 @@ describe('authentication', () => {
 
             const tokenResponse = await getAuthToken(defaultAuthRequest)
 
-            expect(capturedBody).toEqual({
+            expect(getLastRequest().body).toEqual({
                 grant_type: 'authorization_code',
                 client_id: 'SomeId',
                 client_secret: 'ASecret',
@@ -151,6 +167,47 @@ describe('authentication', () => {
             assertInstance(error, TodoistRequestError)
             expect(error.message).toEqual('The token response carried no access token')
             expect(error.httpStatusCode).toEqual(200)
+            expect(error.responseData).toBeUndefined()
+        })
+
+        test('sends a failing request once, as a code works only once', async () => {
+            server.use(
+                http.post('https://todoist.com/oauth/access_token', async ({ request }) => {
+                    await captureRequest(request)
+                    return HttpResponse.json({ error: 'temporarily_unavailable' }, { status: 503 })
+                }),
+            )
+
+            const error = await getAuthToken(defaultAuthRequest).catch((e: unknown) => e)
+
+            assertInstance(error, TodoistRequestError)
+            expect(error.httpStatusCode).toEqual(503)
+            expect(getAllRequests()).toHaveLength(1)
+        })
+
+        test('rejects a redirect rather than sending the client secret where it leads', async () => {
+            server.use(
+                http.post(
+                    'https://todoist.com/oauth/access_token',
+                    () =>
+                        new HttpResponse(null, {
+                            status: 307,
+                            headers: { Location: 'https://elsewhere.example/token' },
+                        }),
+                ),
+                http.post('https://elsewhere.example/token', async ({ request }) => {
+                    await captureRequest(request)
+                    return HttpResponse.json({ access_token: 'Stolen' }, { status: 200 })
+                }),
+            )
+
+            const error = await getAuthToken(defaultAuthRequest).catch((e: unknown) => e)
+
+            assertInstance(error, TodoistRequestError)
+            expect(error.message).toEqual(
+                "The token endpoint redirected the request, which isn't followed",
+            )
+            expect(getAllRequests()).toHaveLength(0)
         })
     })
 
@@ -316,6 +373,20 @@ describe('authentication', () => {
             expect(isSuccess).toEqual(true)
         })
 
+        test('rejects when the server refuses the revocation', async () => {
+            server.use(
+                http.post(`${getSyncBaseUri()}revoke`, () => {
+                    return HttpResponse.json({ error: 'invalid_client' }, { status: 401 })
+                }),
+            )
+
+            const error = await revokeToken(revokeTokenRequest).catch((e: unknown) => e)
+
+            assertInstance(error, TodoistRequestError)
+            expect(error.message).toEqual('invalid_client')
+            expect(error.httpStatusCode).toEqual(401)
+        })
+
         test('returns true when revocation succeeds', async () => {
             server.use(
                 http.post(`${getSyncBaseUri()}revoke`, () => {
@@ -351,12 +422,28 @@ describe('authentication', () => {
 
         test('returns values from successful registration', async () => {
             server.use(
-                http.post(`${getAuthBaseUri()}register`, () => {
+                http.post(`${getAuthBaseUri()}register`, async ({ request }) => {
+                    await captureRequest(request)
                     return HttpResponse.json(successfulRegistrationResponse, { status: 200 })
                 }),
             )
 
             const result = await registerClient(defaultRegistrationRequest)
+
+            expect(getLastRequest()).toMatchObject({
+                method: 'POST',
+                url: 'https://todoist.com/oauth/register',
+                body: {
+                    redirect_uris: ['https://example.com/callback'],
+                    client_name: 'Test App',
+                    scope: 'data:read_write task:add',
+                },
+            })
+            expect(Object.keys(getLastRequest().body as object).sort()).toEqual([
+                'client_name',
+                'redirect_uris',
+                'scope',
+            ])
 
             expect(result).toEqual({
                 clientId: 'tdd_abc123',
