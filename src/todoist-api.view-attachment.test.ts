@@ -266,6 +266,29 @@ describe('TodoistApi viewAttachment', () => {
         })
     })
 
+    describe('redirects', () => {
+        test('follows a redirect to the CDN without sending the token there', async () => {
+            const cdnUrl = 'https://todoist.b-cdn.net/uploads/file.png'
+            server.use(
+                http.get(
+                    FILE_URL,
+                    () => new HttpResponse(null, { status: 302, headers: { Location: cdnUrl } }),
+                ),
+                http.get(cdnUrl, async ({ request }) => {
+                    await captureRequest(request)
+                    return new HttpResponse('cdn-data', { status: 200 })
+                }),
+            )
+
+            const api = new TodoistApi('test-token')
+            const response = await api.viewAttachment(FILE_URL)
+
+            expect(await response.text()).toBe('cdn-data')
+            expect(getLastRequest()?.url).toBe(cdnUrl)
+            expect(getLastRequest()?.headers['authorization']).toBeUndefined()
+        })
+    })
+
     describe('with custom fetch', () => {
         test('uses custom fetch when provided', async () => {
             const mockCustomFetch =
@@ -388,11 +411,12 @@ describe('TodoistApi viewAttachment', () => {
                 headers: { Authorization: 'Bearer test-token' },
                 redirect: 'manual',
             })
-            // Fallback re-issues without redirect: 'manual', relying on the
-            // runtime to strip auth on the cross-origin hop.
+            // The fallback lets the runtime follow the redirect, relying on it to
+            // strip auth on the cross-origin hop.
             expect(mockCustomFetch).toHaveBeenNthCalledWith(2, FILE_URL, {
                 method: 'GET',
                 headers: { Authorization: 'Bearer test-token' },
+                redirect: 'follow',
             })
             expect(response.ok).toBe(true)
         })
@@ -439,7 +463,7 @@ describe('TodoistApi viewAttachment', () => {
             expect(await response.text()).toBe('hello world')
         })
 
-        test('throws only when arrayBuffer() is called on a custom fetch lacking it', async () => {
+        test('rejects only when arrayBuffer() is called on a custom fetch lacking it', async () => {
             const mockCustomFetch =
                 vi.fn<(url: string, init?: RequestInit) => Promise<CustomFetchResponse>>()
             mockCustomFetch.mockResolvedValue({
@@ -455,8 +479,8 @@ describe('TodoistApi viewAttachment', () => {
             const api = new TodoistApi('test-token', { customFetch: mockCustomFetch })
             const response = await api.viewAttachment(FILE_URL)
 
-            expect(() => response.arrayBuffer()).toThrow(
-                /customFetch response must implement arrayBuffer\(\)/,
+            await expect(response.arrayBuffer()).rejects.toThrow(
+                'The custom fetch response has no arrayBuffer(), so a binary body cannot be read',
             )
         })
 
@@ -474,9 +498,11 @@ describe('TodoistApi viewAttachment', () => {
 
             const api = new TodoistApi('test-token', { customFetch: mockCustomFetch })
 
-            await expect(api.viewAttachment(FILE_URL)).rejects.toThrow(
-                'Failed to fetch attachment: 404 Not Found',
-            )
+            await expect(api.viewAttachment(FILE_URL)).rejects.toMatchObject({
+                name: 'TodoistRequestError',
+                message: 'Request failed with status 404',
+                httpStatusCode: 404,
+            })
         })
     })
 
@@ -490,9 +516,11 @@ describe('TodoistApi viewAttachment', () => {
 
             const api = new TodoistApi('test-token')
 
-            await expect(api.viewAttachment(FILE_URL)).rejects.toThrow(
-                'Failed to fetch attachment: 404 Not Found',
-            )
+            await expect(api.viewAttachment(FILE_URL)).rejects.toMatchObject({
+                name: 'TodoistRequestError',
+                message: 'Request failed with status 404',
+                httpStatusCode: 404,
+            })
         })
 
         test('throws on 403 response', async () => {
@@ -504,9 +532,11 @@ describe('TodoistApi viewAttachment', () => {
 
             const api = new TodoistApi('test-token')
 
-            await expect(api.viewAttachment(FILE_URL)).rejects.toThrow(
-                'Failed to fetch attachment: 403 Forbidden',
-            )
+            await expect(api.viewAttachment(FILE_URL)).rejects.toMatchObject({
+                name: 'TodoistRequestError',
+                message: 'Request failed with status 403',
+                httpStatusCode: 403,
+            })
         })
     })
 })

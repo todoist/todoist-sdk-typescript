@@ -286,6 +286,59 @@ describe('httpClient', () => {
         expect(isNetworkError(error as Error)).toBe(true)
     })
 
+    test('gives each attempt 30 seconds, even through a customFetch that ignores its signal', async () => {
+        // Never settles, and never looks at the signal it's given.
+        const customFetch = vi.fn<CustomFetch>(() => new Promise(() => {}))
+
+        vi.useFakeTimers()
+        const pending = request({
+            httpMethod: 'POST',
+            baseUri: 'https://api.todoist.com/api/v1/',
+            relativePath: DEFAULT_ENDPOINT,
+            customFetch,
+        }).catch((caught: unknown) => caught)
+        await vi.advanceTimersByTimeAsync(30_000)
+        const error = await pending
+        vi.useRealTimers()
+
+        // A POST without a request id isn't retried.
+        expect(customFetch).toHaveBeenCalledTimes(1)
+        expect(error).toBeInstanceOf(TodoistRequestError)
+        expect(isNetworkError(error as Error)).toBe(true)
+    })
+
+    test('retries a POST that carries a request id, with the same id each time', async () => {
+        const customFetch = vi
+            .fn<CustomFetch>()
+            .mockRejectedValueOnce(new TypeError('fetch failed'))
+            .mockResolvedValue({
+                ok: true,
+                status: 200,
+                statusText: 'OK',
+                headers: {},
+                text: () => Promise.resolve('{}'),
+                json: () => Promise.resolve({}),
+            })
+
+        vi.useFakeTimers()
+        const pending = request({
+            httpMethod: 'POST',
+            baseUri: DEFAULT_BASE_URI,
+            relativePath: DEFAULT_ENDPOINT,
+            customFetch,
+        })
+        await vi.runAllTimersAsync()
+        await pending
+        vi.useRealTimers()
+
+        expect(customFetch).toHaveBeenCalledTimes(2)
+        const [first, second] = customFetch.mock.calls.map(
+            ([, init]) => (init?.headers as Record<string, string> | undefined)?.['X-Request-Id'],
+        )
+        expect(first).toMatch(UUID_V4)
+        expect(second).toBe(first)
+    })
+
     const responseStatusTheories = [
         [100, false],
         [200, true],
