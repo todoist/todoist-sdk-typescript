@@ -17,7 +17,7 @@ A key orders an item among its siblings, such as the sections of one project.
 
 - **Compare keys as plain strings**, by character code. `Zz` sorts before `a0`, because upper-case letters come before lower-case ones. Never use `localeCompare` or `Intl.Collator`: they put `a0` before `Zz`.
 - **Break ties by id**, so the order is stable. Two siblings rarely share a key, but it can happen, for example when other clients still reorder with the integer fields.
-- **Put items without a key last.** Items created through REST get a key from the server.
+- **Put items without a key last.** The server gives a new item a key when the request sends none. Projects in a workspace always have `orderKey: null`: sort them by `defaultOrderKey`.
 
 [`compareOrderKeys`](./api/functions/compareOrderKeys) compares two keys and puts a missing key last:
 
@@ -125,13 +125,15 @@ for (let start = 0; start < commands.length; start += 100) {
 }
 ```
 
+Read the list again afterwards and check the order: the server also checks new keys against items the list does not show, such as archived sections, and moves a key that collides with one of them.
+
 ## Edge Cases
 
 - **Neighbors in the wrong order.** The generate functions throw when `before` sorts after `after`. Check that the list was sorted with `compareOrderKeys`, not `localeCompare`, and that the arguments are in order.
 - **Two neighbors with the same key.** There is no key between two equal keys, so the generate functions throw. Give the second of the two, in sorted order, a key between the shared key and the next key in the list, or give the whole list new keys.
 - **Two clients that write into the same gap.** Both can make the same key, because the helpers always return the same key for the same neighbors. When a write uses a key that a sibling already has, the API keeps both items and stores the new one with another key right after the existing one. Read the list again after a write if you need the exact keys.
 - **The key length limit.** The API accepts keys of up to 100 characters and rejects longer ones, and the generate functions throw rather than return a longer key. Keys grow when you insert many times into the same gap: 200 inserts in a row just before the same item give a key of about 40 characters. When that limit is reached, give the list new keys.
-- **The allowed characters.** Keys use `0-9`, `A-Z` and `a-z`, in a fixed structure. Only send keys made by the helpers. API v1 rejects some malformed keys, such as `a10`, but stores others, such as keys with `-` or `.`. A neighbor key like that can make the helpers return a key outside the gap, or throw another error.
+- **The allowed characters.** Keys use `0-9`, `A-Z` and `a-z`, in a fixed structure. Only send keys made by the helpers. API v1 rejects some malformed keys, such as `a10`, but stores others, such as keys with `-` or `.`. A neighbor key like that can make the helpers return a key outside the gap.
 
 ## What Works Today
 
