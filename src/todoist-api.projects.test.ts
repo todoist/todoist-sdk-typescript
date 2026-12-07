@@ -649,7 +649,7 @@ describe('TodoistApi project endpoints', () => {
                     full_sync: true,
                     user_plan_limits: { current, next },
                 },
-                options: { method: 'POST' },
+                method: 'POST',
             })
         }
 
