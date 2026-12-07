@@ -1,6 +1,11 @@
+import { vi } from 'vitest'
 import { captureRequest, getLastRequest, HttpResponse, http, server } from '../test-utils/msw-setup'
 import { TodoistRequestError } from '../types/errors'
-import type { HttpResponse as TodoistHttpResponse } from '../types/http'
+import {
+    isNetworkError,
+    type CustomFetch,
+    type HttpResponse as TodoistHttpResponse,
+} from '../types/http'
 import { isSuccess, paramsSerializer, request } from './http-client'
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
@@ -237,6 +242,31 @@ describe('httpClient', () => {
                 apiToken: DEFAULT_AUTH_TOKEN,
             }),
         ).rejects.toThrow(TodoistRequestError)
+    })
+
+    test('a request that gets no response rejects with a TodoistRequestError that isNetworkError recognises', async () => {
+        const customFetch = vi.fn<CustomFetch>().mockRejectedValue(new TypeError('fetch failed'))
+
+        vi.useFakeTimers()
+        const pending = request({
+            httpMethod: 'DELETE',
+            baseUri: DEFAULT_BASE_URI,
+            relativePath: DEFAULT_ENDPOINT,
+            customFetch,
+        }).catch((caught: unknown) => caught)
+        // Skip the waits between attempts.
+        await vi.runAllTimersAsync()
+        const error = await pending
+        vi.useRealTimers()
+
+        // A DELETE isn't a write, so it is retried: four attempts in all.
+        expect(customFetch).toHaveBeenCalledTimes(4)
+        expect(error).toBeInstanceOf(TodoistRequestError)
+        expect(error).toMatchObject({
+            message: 'fetch failed after 4 attempts',
+            httpStatusCode: undefined,
+        })
+        expect(isNetworkError(error as Error)).toBe(true)
     })
 
     const responseStatusTheories = [
