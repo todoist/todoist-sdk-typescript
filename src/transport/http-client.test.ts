@@ -133,6 +133,36 @@ describe('httpClient', () => {
         expect(result).toBe('filter=today&ids=%5B1%2C2%2C3%5D')
     })
 
+    test('paramsSerializer sends a Date as its ISO string and drops null array items', () => {
+        const result = paramsSerializer({
+            since: new Date('2026-01-02T03:04:05.000Z'),
+            ids: ['a', null, 'b'],
+        })
+
+        expect(new URLSearchParams(result).get('since')).toBe('2026-01-02T03:04:05.000Z')
+        expect(new URLSearchParams(result).get('ids')).toBe('["a","b"]')
+    })
+
+    test('a POST keeps the request id the caller passes, on /api/v1/ too', async () => {
+        const baseUri = 'https://api.todoist.com/api/v1/'
+        server.use(
+            http.post(`${baseUri}${DEFAULT_ENDPOINT}`, ({ request }) => {
+                captureRequest({ request, body: undefined })
+                return HttpResponse.json(DEFAULT_RESPONSE_DATA, { status: 200 })
+            }),
+        )
+
+        await request({
+            httpMethod: 'POST',
+            baseUri,
+            relativePath: DEFAULT_ENDPOINT,
+            apiToken: DEFAULT_AUTH_TOKEN,
+            requestId: 'caller-id',
+        })
+
+        expect(getLastRequest()?.headers['x-request-id']).toBe('caller-id')
+    })
+
     test('GET request converts camelCase parameters to snake_case in URL', async () => {
         server.use(
             http.get(`${DEFAULT_BASE_URI}${DEFAULT_ENDPOINT}`, ({ request }) => {

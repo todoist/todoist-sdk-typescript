@@ -1,5 +1,5 @@
 import { ApiRequestError, ArgumentError } from '@todoist/sdk-core'
-import { TodoistArgumentError, TodoistRequestError, TodoistSyncError } from './errors'
+import { TodoistArgumentError, TodoistRequestError } from './errors'
 
 describe('errors', () => {
     const isAuthenticationErrorTheories = [
@@ -34,11 +34,11 @@ describe('errors', () => {
             message: 'An Error',
             httpStatusCode: 429,
             responseData: { error: 'Too many requests' },
-            headers,
             requestId: 'request-1',
             retryAfterMs: 2000,
             cause,
         })
+        expect(requestError.headers?.get('X-Request-Id')).toBe('request-1')
         expect(requestError.isRateLimitError()).toBe(true)
     })
 
@@ -49,27 +49,6 @@ describe('errors', () => {
             name: 'TodoistRequestError',
             httpStatusCode: 404,
             responseData: { error: 'Not found' },
-        })
-    })
-
-    test('TodoistSyncError reports the first failed command', () => {
-        const syncError = new TodoistSyncError(
-            {
-                error: 'Item not found',
-                errorCode: 22,
-                errorExtra: { id: '1' },
-                httpCode: 404,
-                errorTag: 'ITEM_NOT_FOUND',
-            },
-            { syncStatus: {}, tempIdMapping: {} },
-        )
-
-        expect(syncError).toBeInstanceOf(TodoistRequestError)
-        expect(syncError).toMatchObject({
-            name: 'TodoistSyncError',
-            message: 'Item not found',
-            httpStatusCode: 404,
-            responseData: { id: '1' },
         })
     })
 
