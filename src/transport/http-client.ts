@@ -30,18 +30,69 @@ type RequestArgs = {
     baseUri: string
     relativePath: string
     apiToken?: string
-    /**
-     * The JSON body, or for a `GET` the query parameters, with its keys
-     * converted to snake_case. An array in a query string goes as JSON.
-     */
-    payload?: Record<string, unknown>
-    /** A `multipart/form-data` body, sent as it is in place of `payload`. */
-    body?: MultipartBody
     requestId?: string
     customHeaders?: CustomHeaders
     customFetch?: CustomFetch
     /** Top-level response fields whose map keys are identifiers, left out of camel-casing. */
     opaqueKeyMaps?: ReadonlySet<string>
+} & (
+    | {
+          /**
+           * The JSON body, or for a `GET` the query parameters, with its keys
+           * converted to snake_case. An array in a query string goes as JSON.
+           */
+          payload?: Record<string, unknown>
+          body?: never
+      }
+    | {
+          payload?: never
+          /** A `multipart/form-data` body, sent as it is. */
+          body: MultipartBody
+      }
+)
+
+type ClientArgs = {
+    baseUrl: string
+    /** Sent as a bearer token to `baseUrl`'s origin. None is sent when it is missing. */
+    apiToken?: string
+    customHeaders?: CustomHeaders
+    customFetch?: CustomFetch
+    /** Milliseconds each attempt may take; 0 for none. */
+    timeout: number
+}
+
+/**
+ * sdk-core's API client set up for the Todoist API: snake_case bodies and query
+ * parameters (arrays as JSON) and camelCase responses, the request id policy,
+ * the caller's headers and fetch, and errors as {@link TodoistRequestError}s.
+ */
+function createClient({ baseUrl, apiToken, customHeaders, customFetch, timeout }: ClientArgs) {
+    return createApiClient({
+        baseUrl,
+        token: apiToken || undefined,
+        fetch: resolveFetch(customFetch),
+        timeout,
+        keyCase: 'snake_case',
+        verbatimKeys: VERBATIM_FIELDS,
+        // The Todoist API reads an array in a query string as JSON (`ids=["a","b"]`).
+        arrayFormat: 'json',
+        headers: customHeaders,
+        requestIds: REQUEST_ID_POLICY,
+        createError: toTodoistError,
+    })
+}
+
+/**
+ * Runs `send`, rejecting with what {@link toTodoistRequestError} makes of any
+ * failure, reported against the stack of the SDK call that sent the request.
+ */
+async function withTodoistErrors<T>(send: () => Promise<T>): Promise<T> {
+    const originalStack = new Error()
+    try {
+        return await send()
+    } catch (error: unknown) {
+        throw toTodoistRequestError(error, originalStack)
+    }
 }
 
 /** sdk-core's error for a request, as the {@link TodoistRequestError} callers get. */
@@ -91,37 +142,16 @@ export function isSuccess(response: HttpResponse): boolean {
  * response with sdk-core's `NetworkError` as its `cause`.
  */
 export async function request<T>(args: RequestArgs): Promise<HttpResponse<T>> {
-    const {
-        httpMethod,
-        baseUri,
-        relativePath,
-        apiToken,
-        payload,
-        body,
-        requestId,
-        customHeaders,
-        customFetch,
-        opaqueKeyMaps,
-    } = args
-
-    // Capture original stack for better error reporting
-    const originalStack = new Error()
-
-    const client = createApiClient({
-        baseUrl: baseUri,
-        token: apiToken || undefined,
-        fetch: resolveFetch(customFetch),
+    const { httpMethod, relativePath, payload, body, requestId, opaqueKeyMaps } = args
+    const client = createClient({
+        baseUrl: args.baseUri,
+        apiToken: args.apiToken,
+        customHeaders: args.customHeaders,
+        customFetch: args.customFetch,
         timeout: REQUEST_TIMEOUT_MS,
-        keyCase: 'snake_case',
-        verbatimKeys: VERBATIM_FIELDS,
-        // The Todoist API reads an array in a query string as JSON (`ids=["a","b"]`).
-        arrayFormat: 'json',
-        headers: customHeaders,
-        requestIds: REQUEST_ID_POLICY,
-        createError: toTodoistError,
     })
 
-    try {
+    return withTodoistErrors(async () => {
         const response = await client.requestWithResponse<T>({
             method: httpMethod,
             path: relativePath,
@@ -138,9 +168,7 @@ export async function request<T>(args: RequestArgs): Promise<HttpResponse<T>> {
             statusText: '',
             headers: headersToRecord(response.headers),
         }
-    } catch (error: unknown) {
-        throw toTodoistRequestError(error, originalStack)
-    }
+    })
 }
 
 type DownloadArgs = {
@@ -148,9 +176,11 @@ type DownloadArgs = {
     url: string
     /** Query parameters added to the URL. */
     query?: QueryParams
-    apiToken: string
-    /** Whether the token goes with the first request. It never follows a redirect to another origin. */
-    sendToken: boolean
+    /**
+     * Sent as a bearer token with the first request when given. It never
+     * follows a redirect to another origin.
+     */
+    apiToken?: string
     customHeaders?: CustomHeaders
     customFetch?: CustomFetch
 }
@@ -169,21 +199,17 @@ type DownloadArgs = {
  * status and body, as for any other request.
  */
 export async function download(args: DownloadArgs): Promise<FileResponse> {
-    const { url, query, apiToken, sendToken, customHeaders, customFetch } = args
-
-    const originalStack = new Error()
-
-    const client = createApiClient({
+    const { url, query } = args
+    const client = createClient({
         baseUrl: url,
-        token: apiToken,
-        fetch: resolveFetch(customFetch),
+        apiToken: args.apiToken,
+        customHeaders: args.customHeaders,
+        customFetch: args.customFetch,
         timeout: 0,
-        headers: customHeaders,
-        createError: toTodoistError,
     })
 
-    try {
-        const response = await client.download({ url, query, auth: sendToken })
+    return withTodoistErrors(async () => {
+        const response = await client.download({ url, query })
         return {
             ok: response.ok,
             status: response.status,
@@ -193,7 +219,5 @@ export async function download(args: DownloadArgs): Promise<FileResponse> {
             json: () => response.json(),
             arrayBuffer: () => response.arrayBuffer(),
         }
-    } catch (error: unknown) {
-        throw toTodoistRequestError(error, originalStack)
-    }
+    })
 }

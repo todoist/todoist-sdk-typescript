@@ -31,7 +31,6 @@ export class BackupClient extends BaseClient {
             url: `${this.syncApiBase}${ENDPOINT_REST_BACKUPS_DOWNLOAD}`,
             query: { file: args.file },
             apiToken: this.authToken,
-            sendToken: true,
             customHeaders: this.customHeaders,
             customFetch: this.customFetch,
         })

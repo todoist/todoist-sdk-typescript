@@ -103,8 +103,8 @@ export class UploadClient extends BaseClient {
         // The caller's custom headers stay with API requests and aren't sent here.
         return download({
             url: url.href,
-            apiToken: this.authToken,
-            sendToken: isAuthenticatedHost,
+            // Only the first-party origin gets the token; a CDN URL is pre-signed.
+            apiToken: isAuthenticatedHost ? this.authToken : undefined,
             customFetch: this.customFetch,
         })
     }
