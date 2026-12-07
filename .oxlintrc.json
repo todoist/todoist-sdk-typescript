@@ -11,6 +11,17 @@
         "no-implicit-coercion": "error",
         "no-use-before-define": ["error", { "functions": false }],
         "no-var": "error",
+        "no-restricted-imports": [
+            "error",
+            {
+                "paths": [
+                    {
+                        "name": "undici",
+                        "message": "Requests go through @todoist/sdk-core's transport, which brings the only copy of undici."
+                    }
+                ]
+            }
+        ],
         "no-void": "error",
         "no-useless-return": "error",
         "no-useless-constructor": "error",
