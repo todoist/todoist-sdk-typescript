@@ -16,11 +16,20 @@ const { order: _order, ...LABEL_FIELDS } = DEFAULT_LABEL
 const RAW_LABEL = { ...LABEL_FIELDS, order_key: 'a1V' }
 const LABEL = { ...LABEL_FIELDS, orderKey: 'a1V' }
 
-function getTarget() {
-    return new TodoistApi(DEFAULT_AUTH_TOKEN)
+function getTarget(baseUrl = 'https://api.todoist.com') {
+    return new TodoistApi(DEFAULT_AUTH_TOKEN, { baseUrl })
 }
 
 describe('experimental TodoistApi', () => {
+    describe('constructor', () => {
+        test('rejects a base URL passed as a string', () => {
+            // @ts-expect-error JavaScript callers can still pass the old string form.
+            expect(() => new TodoistApi(DEFAULT_AUTH_TOKEN, 'https://api.todoist.com')).toThrow(
+                TypeError,
+            )
+        })
+    })
+
     describe('getLabel', () => {
         test('requests API v1.8 and returns the label with its order key', async () => {
             mockApiResponse({ endpoint: `${API_V1_8}${ENDPOINT_REST_LABELS}/123`, data: RAW_LABEL })
