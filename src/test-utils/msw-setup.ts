@@ -125,7 +125,7 @@ export function mockApiError<T extends DefaultBodyType>({
 // Setup MSW for tests
 beforeAll(() => {
     server.listen({
-        onUnhandledRequest: 'error', // Throw errors for unhandled requests to catch unexpected fetch calls
+        onUnhandledFrame: 'error', // Throw errors for unhandled requests to catch unexpected fetch calls
     })
 })
 
