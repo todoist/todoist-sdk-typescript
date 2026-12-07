@@ -1,3 +1,5 @@
+import { isNetworkError as isCoreNetworkError } from '@todoist/sdk-core'
+
 export type HttpMethod = 'POST' | 'GET' | 'DELETE' | 'PUT' | 'PATCH'
 
 /**
@@ -67,12 +69,15 @@ export type HttpError = Error & {
 }
 
 /**
- * Type guard to check if an error is a network error
+ * Type guard to check if an error is a network error: the request got no
+ * response. True for sdk-core's `NetworkError`, which a request that fails on
+ * every attempt rejects with, and for a {@link TodoistRequestError} wrapping one.
  */
 export function isNetworkError(error: Error): error is NetworkError {
     // Network errors in fetch are typically TypeError with specific messages.
-    // Timeout errors are created by fetch-with-retry with the TimeoutError name.
+    // Timeout errors carry the TimeoutError name.
     return (
+        isCoreNetworkError(error) ||
         (error instanceof TypeError &&
             (error.message.includes('fetch') ||
                 error.message.includes('network') ||
