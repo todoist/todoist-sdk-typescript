@@ -1,32 +1,8 @@
-import camelcase from 'camelcase'
-import emojiRegex from 'emoji-regex'
-
-/**
- * Checks if a string is a solitary emoji
- */
-function isEmojiKey(input: string): boolean {
-    const regex = emojiRegex()
-    const match = input.match(regex)
-    return match !== null && match.join('') === input
-}
-
-/**
- * Custom camelCase function that preserves emoji strings
- */
-export function customCamelCase(input: string): string {
-    // If the value is a solitary emoji string, return the key as-is
-    if (isEmojiKey(input)) {
-        return input
-    }
-    // API field names are ASCII identifiers, not text in the user's language. With its
-    // default options camelcase follows the host's locale, and a Turkish or Azerbaijani
-    // browser turns `parent_id` into `parentİd`, which the schemas then reject.
-    return camelcase(input, { locale: false })
-}
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && value.constructor === Object
-}
+import {
+    camelCaseKeys as camelCaseCoreKeys,
+    type FieldNames,
+    snakeCaseKeys as snakeCaseCoreKeys,
+} from '@todoist/sdk-core'
 
 /**
  * Fields, by their API name, whose value crosses case conversion untouched in both
@@ -43,7 +19,9 @@ const VERBATIM_FIELDS: ReadonlySet<string> = new Set([
 ])
 
 /**
- * Converts object keys from snake_case to camelCase recursively
+ * Converts object keys from snake_case to camelCase recursively, with sdk-core's
+ * conversion. A key with a non-ASCII character, such as an emoji in a reactions
+ * map, is kept as it is.
  *
  * @param obj - The value to convert.
  * @param options.opaqueKeyMaps - Top-level fields whose value is a map keyed by
@@ -53,58 +31,15 @@ const VERBATIM_FIELDS: ReadonlySet<string> = new Set([
  */
 export function camelCaseKeys<T>(
     obj: T,
-    { opaqueKeyMaps }: { opaqueKeyMaps?: ReadonlySet<string> } = {},
+    { opaqueKeyMaps }: { opaqueKeyMaps?: FieldNames } = {},
 ): T {
-    if (obj === null || obj === undefined) {
-        return obj
-    }
-
-    if (Array.isArray(obj)) {
-        return obj.map((item: unknown) => camelCaseKeys(item)) as T
-    }
-
-    if (isPlainObject(obj)) {
-        const converted: Record<string, unknown> = {}
-        for (const [key, value] of Object.entries(obj)) {
-            const camelKey = customCamelCase(key)
-            if (VERBATIM_FIELDS.has(key)) {
-                converted[camelKey] = value
-                continue
-            }
-            converted[camelKey] =
-                opaqueKeyMaps?.has(key) && isPlainObject(value)
-                    ? Object.fromEntries(
-                          Object.entries(value).map(([id, entry]) => [id, camelCaseKeys(entry)]),
-                      )
-                    : camelCaseKeys(value)
-        }
-        return converted as T
-    }
-
-    return obj
+    return camelCaseCoreKeys(obj, { verbatimKeys: VERBATIM_FIELDS, opaqueKeyMaps }) as T
 }
 
 /**
- * Converts object keys from camelCase to snake_case recursively
+ * Converts object keys from camelCase to snake_case recursively, with sdk-core's
+ * conversion.
  */
 export function snakeCaseKeys<T>(obj: T): T {
-    if (obj === null || obj === undefined) {
-        return obj
-    }
-
-    if (Array.isArray(obj)) {
-        return obj.map((item: unknown) => snakeCaseKeys(item)) as T
-    }
-
-    if (typeof obj === 'object' && obj.constructor === Object) {
-        const converted: Record<string, unknown> = {}
-        for (const [key, value] of Object.entries(obj)) {
-            // Convert camelCase to snake_case
-            const snakeKey = key.replace(/([A-Z])/g, '_$1').toLowerCase()
-            converted[snakeKey] = VERBATIM_FIELDS.has(snakeKey) ? value : snakeCaseKeys(value)
-        }
-        return converted as T
-    }
-
-    return obj
+    return snakeCaseCoreKeys(obj, { verbatimKeys: VERBATIM_FIELDS }) as T
 }
