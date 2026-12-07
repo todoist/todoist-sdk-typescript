@@ -153,38 +153,30 @@ const refreshed = await refreshAuthToken({
 
 ### Keeping Proxy Support and Response Decompression
 
-On Node, the SDK's default transport reads the proxy environment variables (`HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY`) and decodes compressed response bodies. Supplying a `customFetch` replaces that transport, so a custom implementation that still wants both can borrow it with `getDefaultTransport`:
+On Node, the SDK's default transport reads the proxy environment variables (`HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY`) and decodes compressed response bodies. Supplying a `customFetch` replaces that transport, so a custom implementation that still wants both can send its requests through `getDefaultFetch`:
 
 ```typescript
-import { type CustomFetch, getDefaultTransport, TodoistApi } from '@todoist/sdk'
+import { type CustomFetch, getDefaultFetch, TodoistApi } from '@todoist/sdk'
+
+// The same setting as the SDK's own requests, so they share connections, and a
+// short-lived process doesn't wait on idle ones before it exits.
+const defaultFetch = getDefaultFetch({ keepAliveTimeout: 1 })
 
 const customFetch: CustomFetch = async (url, options) => {
-    const transport = await getDefaultTransport()
-    // undici's `fetch` and the global one are the same call at runtime but
-    // carry different types, so settle on one signature.
-    const fetchImpl = (transport?.fetch ?? fetch) as typeof fetch
-
-    const response = await fetchImpl(url, {
+    const response = await defaultFetch(url, {
         ...options,
         headers: {
             ...(options?.headers as Record<string, string> | undefined),
             'x-my-header': 'value',
         },
-        // `dispatcher` is a Node fetch option that the DOM types don't declare.
-        dispatcher: transport?.dispatcher,
-    } as RequestInit)
-
-    // `CustomFetchResponse` wants plain-object headers, not a `Headers`.
-    const headers: Record<string, string> = {}
-    response.headers.forEach((value, key) => {
-        headers[key] = value
     })
 
     return {
         ok: response.ok,
         status: response.status,
         statusText: response.statusText,
-        headers,
+        // `CustomFetchResponse` wants plain-object headers, not a `Headers`.
+        headers: Object.fromEntries(response.headers.entries()),
         text: () => response.text(),
         json: () => response.json(),
         arrayBuffer: () => response.arrayBuffer(),
@@ -194,7 +186,7 @@ const customFetch: CustomFetch = async (url, options) => {
 const api = new TodoistApi('YOURTOKEN', { customFetch })
 ```
 
-`getDefaultTransport` returns the dispatcher and the `fetch` it must be used with as a single value, and both halves have to be used together. The dispatcher decompresses the response body itself, so pairing it with a `fetch` from a different undici build — including the runtime's global `fetch` on Node 26 — decodes the body twice and the request fails mid-stream with `terminated`. A `fetch` of `undefined` means the global `fetch` is the correct partner; the whole value is `undefined` outside Node, where no dispatcher applies.
+`getDefaultFetch` comes from [`@todoist/sdk-core`](https://github.com/todoist/sdk-core-typescript), which the SDK sends its requests through. On Node it is undici's own `fetch` with the proxy and decompression built in; elsewhere it is the global `fetch`. `keepAliveTimeout` is how long an idle connection stays open, in milliseconds, and calls asking for the same value share a connection pool, which `closeDefaultTransports()` closes.
 
 ### Important Notes
 

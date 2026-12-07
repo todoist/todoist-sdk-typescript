@@ -1,6 +1,8 @@
-import type { CustomFetch, CustomFetchResponse, HttpResponse, RetryConfig } from '../types/http'
+import { withTimeout } from '@todoist/sdk-core'
+import type { CustomFetch, HttpResponse, RetryConfig } from '../types/http'
 import { isNetworkError } from '../types/http'
-import { getDefaultTransport } from './http-dispatcher'
+import { headersToRecord } from '../utils/headers'
+import { resolveFetch } from './default-fetch'
 
 /**
  * Default retry configuration matching the original axios-retry behavior
@@ -13,91 +15,6 @@ const DEFAULT_RETRY_CONFIG: RetryConfig = {
         // Subsequent retries: 500ms delay
         return retryNumber === 1 ? 0 : 500
     },
-}
-
-const TIMEOUT_ERROR_NAME = 'TimeoutError'
-
-function createTimeoutError(timeoutMs: number): Error {
-    const error = new Error(`Request timeout after ${timeoutMs}ms`)
-    error.name = TIMEOUT_ERROR_NAME
-    return error
-}
-
-/**
- * Converts Headers object to a plain object
- */
-function headersToObject(headers: Headers): Record<string, string> {
-    const result: Record<string, string> = {}
-    headers.forEach((value, key) => {
-        result[key] = value
-    })
-    return result
-}
-
-/**
- * Creates an AbortSignal that aborts after timeoutMs. Returns the signal and a
- * clear function to cancel the timeout early.
- */
-function createTimeoutSignal(
-    timeoutMs: number,
-    existingSignal?: AbortSignal,
-): {
-    signal: AbortSignal
-    clear: () => void
-} {
-    const controller = new AbortController()
-
-    // Timeout logic
-    const timeoutId = setTimeout(() => {
-        controller.abort(createTimeoutError(timeoutMs))
-    }, timeoutMs)
-    let abortHandler: (() => void) | undefined
-
-    function clear() {
-        clearTimeout(timeoutId)
-        if (existingSignal && abortHandler) {
-            existingSignal.removeEventListener('abort', abortHandler)
-        }
-    }
-
-    // If there's an existing signal, forward its abort
-    if (existingSignal) {
-        if (existingSignal.aborted) {
-            clearTimeout(timeoutId)
-            controller.abort(existingSignal.reason)
-        } else {
-            abortHandler = () => {
-                clearTimeout(timeoutId)
-                controller.abort(existingSignal.reason)
-            }
-            existingSignal.addEventListener('abort', abortHandler, { once: true })
-        }
-    }
-
-    // Clean up timeout when request completes
-    controller.signal.addEventListener('abort', () => {
-        clearTimeout(timeoutId)
-    })
-
-    return { signal: controller.signal, clear }
-}
-
-/**
- * Converts native fetch Response to CustomFetchResponse for consistency
- */
-function convertResponseToCustomFetch(response: Response): CustomFetchResponse {
-    // Clone the response so we can read it multiple times (if clone method exists)
-    const clonedResponse = response.clone ? response.clone() : response
-
-    return {
-        ok: response.ok,
-        status: response.status,
-        statusText: response.statusText,
-        headers: headersToObject(response.headers),
-        text: () => clonedResponse.text(),
-        json: () => response.json(),
-        arrayBuffer: () => response.arrayBuffer(),
-    }
 }
 
 /**
@@ -113,56 +30,14 @@ export async function fetchWithRetry<T = unknown>(args: {
     const config = { ...DEFAULT_RETRY_CONFIG, ...retryConfig }
     const { timeout, signal: userSignal, ...fetchOptions } = options
 
+    // Each attempt gets its own timeout from `options.timeout`, none when it is unset.
+    const send = withTimeout(resolveFetch(customFetch))
     let lastError: Error | undefined
 
     for (let attempt = 0; attempt <= config.retries; attempt++) {
-        // Timeout clear function for this attempt (hoisted for catch scope)
-        let clearTimeoutFn: (() => void) | undefined
-
         try {
-            // Set up timeout and signal handling
-            let requestSignal = userSignal || undefined
-            if (timeout && timeout > 0) {
-                const timeoutResult = createTimeoutSignal(timeout, requestSignal)
-
-                requestSignal = timeoutResult.signal
-                clearTimeoutFn = timeoutResult.clear
-            }
-
-            // Use custom fetch or native fetch
-            let fetchResponse: CustomFetchResponse
-            if (customFetch) {
-                fetchResponse = await customFetch(url, {
-                    ...fetchOptions,
-                    signal: requestSignal,
-                    timeout,
-                })
-            } else {
-                // Read the dispatcher and its paired `fetch` as one value so
-                // they can never be mismatched. On Node, `fetch` is undici's
-                // own — paired with the dispatcher — so the request client and
-                // dispatcher stay on one undici version; otherwise the
-                // `decompress` interceptor terminates gzip responses when the
-                // global `fetch`'s bundled undici differs. Browser/edge (and
-                // Bun) have no paired `fetch` and fall back to the global one.
-                const transport = await getDefaultTransport()
-                const nativeFetchOptions = {
-                    ...fetchOptions,
-                    signal: requestSignal,
-                }
-
-                if (transport?.dispatcher !== undefined) {
-                    // @ts-expect-error - dispatcher is a valid option for Node.js fetch but not in the TS types
-                    nativeFetchOptions.dispatcher = transport.dispatcher
-                }
-
-                // undici's `fetch` and the global `fetch` are the same function
-                // at runtime but carry different (undici vs DOM) types. Call
-                // through the global signature, which matches the options above.
-                const fetchImpl = (transport?.fetch ?? fetch) as typeof fetch
-                const nativeResponse = await fetchImpl(url, nativeFetchOptions)
-                fetchResponse = convertResponseToCustomFetch(nativeResponse)
-            }
+            // The timeout covers reading the body too.
+            const fetchResponse = await send(url, { ...fetchOptions, signal: userSignal, timeout })
 
             // Check if the response is successful
             if (!fetchResponse.ok) {
@@ -180,7 +55,7 @@ export async function fetchWithRetry<T = unknown>(args: {
                     data: undefined, // Will be set below if we can parse the response
                     status: fetchResponse.status,
                     statusText: fetchResponse.statusText,
-                    headers: fetchResponse.headers,
+                    headers: headersToRecord(fetchResponse.headers),
                 }
 
                 // Try to get response body for error details
@@ -211,22 +86,13 @@ export async function fetchWithRetry<T = unknown>(args: {
                 data = responseText as T
             }
 
-            // Success – clear pending timeout (if any) so Node can exit promptly
-            if (clearTimeoutFn) {
-                clearTimeoutFn()
-            }
-
             return {
                 data,
                 status: fetchResponse.status,
                 statusText: fetchResponse.statusText,
-                headers: fetchResponse.headers,
+                headers: headersToRecord(fetchResponse.headers),
             }
         } catch (error) {
-            if (clearTimeoutFn) {
-                clearTimeoutFn()
-            }
-
             lastError = error as Error
 
             // Check if this error should trigger a retry
