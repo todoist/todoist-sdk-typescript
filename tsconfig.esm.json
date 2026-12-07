@@ -1,6 +1,6 @@
 {
     "extends": "./tsconfig.json",
-    "exclude": ["node_modules", "dist", "**/testData", "**/*.test.ts", "src/test-utils"],
+    "exclude": ["node_modules", "dist", "**/testData", "**/*.test.ts"],
     "compilerOptions": {
         "module": "esnext",
         "moduleResolution": "bundler",
