@@ -2,7 +2,8 @@ import * as fs from 'fs'
 import { Readable } from 'stream'
 import { vi } from 'vitest'
 import { captureRequest, getLastRequest, http, HttpResponse, server } from '../test-utils/msw-setup'
-import { TodoistRequestError } from '../types/errors'
+import { TodoistArgumentError, TodoistRequestError } from '../types/errors'
+import { type CustomFetch, isNetworkError } from '../types/http'
 import { uploadMultipartFile } from './multipart-upload'
 
 // Mock fs
@@ -90,7 +91,7 @@ describe('uploadMultipartFile', () => {
 
             expectMultipart(captured, {
                 fileName: 'document.pdf',
-                contentType: 'application/octet-stream',
+                contentType: 'application/pdf',
                 contents: 'on-disk-contents',
             })
             expect(captured.getRawBody()).toContain('name="project_id"')
@@ -112,7 +113,7 @@ describe('uploadMultipartFile', () => {
             expect(mockedFs.openAsBlob).toHaveBeenCalledWith('/path/to/document.pdf')
             expectMultipart(captured, {
                 fileName: 'custom-name.pdf',
-                contentType: 'application/octet-stream',
+                contentType: 'application/pdf',
                 contents: 'on-disk-contents',
             })
         })
@@ -143,16 +144,20 @@ describe('uploadMultipartFile', () => {
         test('throws error when Buffer provided without fileName', async () => {
             const buffer = Buffer.from('test file content')
 
-            await expect(
-                uploadMultipartFile({
-                    baseUrl: baseUrl,
-                    authToken: authToken,
-                    endpoint: endpoint,
-                    file: buffer,
-                    fileName: undefined,
-                    additionalFields: {},
-                }),
-            ).rejects.toThrow('fileName is required when uploading from a Buffer')
+            const error = await uploadMultipartFile({
+                baseUrl: baseUrl,
+                authToken: authToken,
+                endpoint: endpoint,
+                file: buffer,
+                fileName: undefined,
+                additionalFields: {},
+            }).catch((e: unknown) => e)
+
+            expect(error).toBeInstanceOf(TodoistArgumentError)
+            expect(error).toHaveProperty(
+                'message',
+                'fileName is required when uploading bytes or a stream',
+            )
         })
     })
 
@@ -172,7 +177,7 @@ describe('uploadMultipartFile', () => {
             expect(result).toEqual(mockResponseData)
             expectMultipart(captured, {
                 fileName: 'stream-file.pdf',
-                contentType: 'application/octet-stream',
+                contentType: 'application/pdf',
                 contents: 'streamed-contents',
             })
             expect(captured.getRawBody()).toContain('name="delete"')
@@ -196,16 +201,20 @@ describe('uploadMultipartFile', () => {
         test('throws error when stream provided without fileName', async () => {
             const mockStream = new Readable()
 
-            await expect(
-                uploadMultipartFile({
-                    baseUrl: baseUrl,
-                    authToken: authToken,
-                    endpoint: endpoint,
-                    file: mockStream,
-                    fileName: undefined,
-                    additionalFields: {},
-                }),
-            ).rejects.toThrow('fileName is required when uploading from a stream')
+            const error = await uploadMultipartFile({
+                baseUrl: baseUrl,
+                authToken: authToken,
+                endpoint: endpoint,
+                file: mockStream,
+                fileName: undefined,
+                additionalFields: {},
+            }).catch((e: unknown) => e)
+
+            expect(error).toBeInstanceOf(TodoistArgumentError)
+            expect(error).toHaveProperty(
+                'message',
+                'fileName is required when uploading bytes or a stream',
+            )
         })
     })
 
@@ -378,11 +387,10 @@ describe('uploadMultipartFile', () => {
                 additionalFields: {},
             })
 
-            // The boundary is ours, so it has to be declared explicitly —
+            // The boundary is the body's own, so it has to be declared explicitly:
             // `fetch` only fills this in for a `FormData` body.
-            expect(captured.getContentType()).toMatch(
-                /^multipart\/form-data; boundary=----todoist-sdk-/,
-            )
+            expect(captured.getContentType()).toMatch(/^multipart\/form-data; boundary=\S+$/)
+            expect(captured.getRawBody()).toContain(`--${captured.getBoundary()}--`)
         })
 
         test('includes the auth header', async () => {
@@ -479,10 +487,59 @@ describe('uploadMultipartFile', () => {
 
             expect(error).toBeInstanceOf(TodoistRequestError)
             expect(error).toMatchObject({
-                message: 'HTTP 400: Bad Request',
+                message: 'Request failed with status 400',
                 httpStatusCode: 400,
                 responseData: errorBody,
             })
+        })
+    })
+
+    describe('retries', () => {
+        function failingFetch() {
+            return vi.fn<CustomFetch>().mockRejectedValue(new TypeError('fetch failed'))
+        }
+
+        test('retries an upload from bytes that carries a request id', async () => {
+            const customFetch = failingFetch()
+
+            vi.useFakeTimers()
+            const pending = uploadMultipartFile({
+                baseUrl: baseUrl,
+                authToken: authToken,
+                endpoint: endpoint,
+                file: Buffer.from('test'),
+                fileName: 'test.pdf',
+                additionalFields: {},
+                requestId: 'req-123',
+                customFetch,
+            }).catch((e: unknown) => e)
+            // Skip the waits between attempts.
+            await vi.runAllTimersAsync()
+            const error = await pending
+            vi.useRealTimers()
+
+            expect(customFetch).toHaveBeenCalledTimes(4)
+            expect(error).toBeInstanceOf(TodoistRequestError)
+            expect(isNetworkError(error as Error)).toBe(true)
+        })
+
+        test('sends an upload from a stream once, as a stream can only be read once', async () => {
+            const customFetch = failingFetch()
+
+            const error = await uploadMultipartFile({
+                baseUrl: baseUrl,
+                authToken: authToken,
+                endpoint: endpoint,
+                file: Readable.from([Buffer.from('streamed')]),
+                fileName: 'test.pdf',
+                additionalFields: {},
+                requestId: 'req-123',
+                customFetch,
+            }).catch((e: unknown) => e)
+
+            expect(customFetch).toHaveBeenCalledTimes(1)
+            expect(error).toBeInstanceOf(TodoistRequestError)
+            expect(isNetworkError(error as Error)).toBe(true)
         })
     })
 

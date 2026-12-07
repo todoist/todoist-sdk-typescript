@@ -100,8 +100,8 @@ export function isHttpError(error: Error): error is HttpError {
  *
  * `arrayBuffer()` is optional for back-compat with existing implementations,
  * but must be provided when the fetch is used with binary endpoints
- * (`viewAttachment`, `downloadBackup`) — those endpoints throw at runtime if
- * it is missing rather than fall back to a lossy `text()` round-trip.
+ * (`viewAttachment`, `downloadBackup`): reading their bytes rejects if it is
+ * missing rather than fall back to a lossy `text()` round-trip.
  */
 export type CustomFetchResponse = {
     ok: boolean
