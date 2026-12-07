@@ -24,10 +24,13 @@ describe('TodoistApi filter endpoints', () => {
 
         test('sends configured headers', async () => {
             server.use(
-                http.delete(`${getSyncBaseUri()}${ENDPOINT_REST_FILTERS}/789`, ({ request }) => {
-                    captureRequest({ request, body: undefined })
-                    return HttpResponse.json(undefined, { status: 204 })
-                }),
+                http.delete(
+                    `${getSyncBaseUri()}${ENDPOINT_REST_FILTERS}/789`,
+                    async ({ request }) => {
+                        await captureRequest(request)
+                        return HttpResponse.json(undefined, { status: 204 })
+                    },
+                ),
             )
             const api = new TodoistApi(DEFAULT_AUTH_TOKEN, {
                 headers: { 'Doist-Platform': 'cli' },

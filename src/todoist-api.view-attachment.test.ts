@@ -40,8 +40,8 @@ describe('TodoistApi viewAttachment', () => {
         test('fetches attachment with authorization header', async () => {
             const imageData = new Uint8Array([137, 80, 78, 71])
             server.use(
-                http.get(FILE_URL, ({ request }) => {
-                    captureRequest({ request, body: null })
+                http.get(FILE_URL, async ({ request }) => {
+                    await captureRequest(request)
                     return new HttpResponse(imageData, {
                         status: 200,
                         headers: { 'Content-Type': 'image/png' },
@@ -99,8 +99,8 @@ describe('TodoistApi viewAttachment', () => {
     describe('with a Comment object', () => {
         test('extracts fileUrl from comment attachment', async () => {
             server.use(
-                http.get(FILE_URL, ({ request }) => {
-                    captureRequest({ request, body: null })
+                http.get(FILE_URL, async ({ request }) => {
+                    await captureRequest(request)
                     return new HttpResponse('data', { status: 200 })
                 }),
             )
@@ -155,8 +155,8 @@ describe('TodoistApi viewAttachment', () => {
         test('allows BunnyCDN URLs without sending the auth token', async () => {
             const url = 'https://todoist.b-cdn.net/uploads/file.png'
             server.use(
-                http.get(url, ({ request }) => {
-                    captureRequest({ request, body: null })
+                http.get(url, async ({ request }) => {
+                    await captureRequest(request)
                     return new HttpResponse('data', { status: 200 })
                 }),
             )
@@ -171,8 +171,8 @@ describe('TodoistApi viewAttachment', () => {
         test('allows CloudFront URLs without sending the auth token', async () => {
             const url = 'https://d1ysz50cxb9zwl.cloudfront.net/uploads/file.png'
             server.use(
-                http.get(url, ({ request }) => {
-                    captureRequest({ request, body: null })
+                http.get(url, async ({ request }) => {
+                    await captureRequest(request)
                     return new HttpResponse('data', { status: 200 })
                 }),
             )
