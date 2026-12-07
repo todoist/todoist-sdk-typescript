@@ -9,10 +9,7 @@ import { LabelSchema as DefaultLabelSchema } from '../types/labels/types'
 export const LabelSchema = DefaultLabelSchema.omit({ order: true }).extend({
     orderKey: z.string(),
 })
-/**
- * Represents a label in Todoist. Labels sort by comparing `orderKey` as plain strings.
- * @see https://developer.todoist.com/api/v1/#tag/Labels
- */
+/** Represents a label in Todoist. Labels sort by comparing `orderKey` as plain strings. */
 export type Label = z.infer<typeof LabelSchema>
 
 /** Response from retrieving labels. */
