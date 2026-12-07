@@ -20,6 +20,7 @@ import { UploadClient } from './clients/upload-client'
 import { ViewOptionsClient } from './clients/view-options-client'
 import { WorkspaceClient } from './clients/workspace-client'
 import { ENDPOINT_REST_USER, getSyncBaseUri } from './consts/endpoints'
+import { API_PROFILE, DEFAULT_API_PROFILE, type ApiProfile } from './experimental/api-profile'
 import { request } from './transport/http-client'
 import { performSyncRequest } from './transport/sync-request'
 import type { Reminder } from './types'
@@ -321,7 +322,11 @@ export class TodoistApi {
         }
         this.authToken = authToken
         const opts = options || {}
-        this.syncApiBase = getSyncBaseUri(opts.baseUrl)
+        const profile = (opts as { [API_PROFILE]?: ApiProfile })[API_PROFILE] ?? DEFAULT_API_PROFILE
+        this.syncApiBase = new URL(
+            `/api/${profile.apiVersion}/`,
+            getSyncBaseUri(opts.baseUrl),
+        ).toString()
         this.customFetch = opts.customFetch
         this.customHeaders = opts.headers
 
@@ -330,6 +335,7 @@ export class TodoistApi {
             syncApiBase: this.syncApiBase,
             customFetch: this.customFetch,
             customHeaders: this.customHeaders,
+            profile,
         }
         this.taskClient = new TaskClient(clientDeps)
         this.projectClient = new ProjectClient(clientDeps)

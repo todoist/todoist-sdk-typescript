@@ -32,6 +32,8 @@ api.getTasks()
 
 For more detailed reference documentation, have a look at the [Todoist API v1 Documentation](https://todoist.com/api/v1/docs).
 
+To order items by key on the newest API version, see the [experimental entry point](https://doist.github.io/todoist-sdk-typescript/experimental-entry-point).
+
 ### Migration Guide
 
 If you're migrating from an older version of the Todoist API (v9), please refer to the [official migration guide](https://todoist.com/api/v1/docs#tag/Migrating-from-v9) for detailed information about the changes and breaking updates.

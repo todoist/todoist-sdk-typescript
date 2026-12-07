@@ -14,7 +14,7 @@ describe('browser bundle', () => {
         const unresolvedImports: string[] = []
         const bundle = await rolldown({
             cwd: PACKAGE_ROOT,
-            input: 'src/index.ts',
+            input: ['src/index.ts', 'src/experimental/index.ts'],
             platform: 'browser',
             onLog(_level, log) {
                 if (log.code === 'UNRESOLVED_IMPORT') {
