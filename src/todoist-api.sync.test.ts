@@ -514,7 +514,7 @@ describe('TodoistApi sync endpoint', () => {
             expect(response.dayOrders).toEqual({ '6Jf8VQXxpwv56VQ7': 1, '6X7rM8997g3RQmvh': 2 })
         })
 
-        test('parses userItemOrders rows, including a cleared one', async () => {
+        test('parses userItemOrders rows, including a cleared one and a newer scope', async () => {
             mockApiResponse({
                 endpoint: `${getSyncBaseUri()}${ENDPOINT_SYNC}`,
                 data: {
@@ -533,6 +533,13 @@ describe('TodoistApi sync endpoint', () => {
                             scope_id: 0,
                             order_key: null,
                             is_deleted: true,
+                        },
+                        {
+                            item_id: '6Jf8VQXxpwv56VQ7',
+                            scope: 'week',
+                            scope_id: 1,
+                            order_key: 'a2',
+                            is_deleted: false,
                         },
                     ],
                 },
@@ -555,6 +562,13 @@ describe('TodoistApi sync endpoint', () => {
                     scopeId: 0,
                     orderKey: null,
                     isDeleted: true,
+                },
+                {
+                    itemId: '6Jf8VQXxpwv56VQ7',
+                    scope: 'week',
+                    scopeId: 1,
+                    orderKey: 'a2',
+                    isDeleted: false,
                 },
             ])
         })
