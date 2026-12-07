@@ -8,7 +8,7 @@ Rules lint and types can't express. Most are written in `AGENTS.md`; report wher
 - A response returned to the caller without passing its Zod schema (the `validate…` helpers in `src/utils/validators.ts`).
 - An ID put into the URL path without `IdSchema.parse` before the request: an ID argument, an ID inside an args object, or each element of an ID list. Why, and what it leaves to the server, is in the `IdSchema` JSDoc in `src/utils/validators.ts`.
 - A string union not derived from an exported `as const` array, or `.nullable()` or `.optional()` chained on the array instead of the schema ("String Union Types" in `AGENTS.md`); a Zod schema that isn't exported ("Zod Schemas").
-- A static import of a Node-only module (`undici`, `fs`, `node:` built-ins) in code every runtime loads. The SDK also runs in browsers, React Native and Obsidian through `customFetch`; `src/transport/http-dispatcher.ts` and `src/utils/multipart-upload.ts` load theirs lazily.
+- A static import of a Node-only module (`undici`, `fs`, `node:` built-ins) in code every runtime loads. The SDK also runs in browsers, React Native and Obsidian through `customFetch`; `@todoist/sdk-core` loads undici only in Node, and `src/utils/multipart-upload.ts` loads `fs` and `path` lazily.
 - A new runtime dependency in `package.json`, which every consumer installs.
 - `interface` for an object shape we own, where a `type` alias would do.
 - A helper that duplicates one in `src/utils/`.
