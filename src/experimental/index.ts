@@ -1,9 +1,9 @@
-import { API_PROFILE, type ApiProfile } from '../clients/api-profile'
 /**
  * `@todoist/sdk/experimental`: the SDK on the newest API version that orders by key
  * (API v1.8), where labels have `orderKey` and no integer `order`. Its types can change in
  * any minor release. See the "Experimental entry point" guide.
  */
+import { API_PROFILE, type ApiProfile } from '../clients/api-profile'
 import { TodoistApi as DefaultTodoistApi, type TodoistApiOptions } from '../todoist-api'
 import type { GetLabelsArgs, SearchLabelsArgs } from '../types/labels/requests'
 import { createValidator } from '../utils/validators'
@@ -34,7 +34,7 @@ type KeyOrderedLabelMethods = 'getLabel' | 'getLabels' | 'searchLabels' | 'addLa
  * The Todoist API client on API v1.8. It has every method of the default `TodoistApi`;
  * the label methods read and write `orderKey` instead of `order`.
  */
-export interface TodoistApi extends Omit<DefaultTodoistApi, KeyOrderedLabelMethods> {
+export type TodoistApi = Omit<DefaultTodoistApi, KeyOrderedLabelMethods> & {
     /**
      * Retrieves a label by its ID.
      *

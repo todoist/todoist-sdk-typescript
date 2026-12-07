@@ -138,7 +138,8 @@ const ID_KEYED_FIELDS: ReadonlySet<string> = new Set([
 /**
  * Makes a request to the Sync API and handles error checking.
  *
- * @param ctx - HTTP identity (auth token, sync API base URI, optional custom fetch and headers).
+ * @param ctx - HTTP identity (auth token, API base URI, optional custom fetch and headers).
+ * The request goes to API v1 on that host, whatever version the base URI names.
  * @param syncRequest - The sync request payload.
  * @param options - Optional request identifier and commands flag.
  * @returns The sync response data, with `syncStatus` keyed by command `uuid` and
