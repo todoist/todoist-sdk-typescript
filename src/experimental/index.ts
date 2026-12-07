@@ -11,6 +11,7 @@ import {
     LabelSchema,
     type AddLabelArgs,
     type GetLabelsResponse,
+    type KeyOrderedLabelMethod,
     type Label,
     type UpdateLabelArgs,
 } from './labels'
@@ -28,13 +29,11 @@ const EXPERIMENTAL_API_PROFILE: ApiProfile = {
         labelValidators.validateArray as unknown as ApiProfile['validateLabelArray'],
 }
 
-type KeyOrderedLabelMethods = 'getLabel' | 'getLabels' | 'searchLabels' | 'addLabel' | 'updateLabel'
-
 /**
  * The Todoist API client on API v1.8. It has every method of the default `TodoistApi`;
  * the label methods read and write `orderKey` instead of `order`.
  */
-export type TodoistApi = Omit<DefaultTodoistApi, KeyOrderedLabelMethods> & {
+export type TodoistApi = Omit<DefaultTodoistApi, KeyOrderedLabelMethod> & {
     /**
      * Retrieves a label by its ID.
      *
