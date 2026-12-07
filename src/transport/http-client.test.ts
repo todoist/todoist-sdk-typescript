@@ -291,16 +291,24 @@ describe('httpClient', () => {
         const customFetch = vi.fn<CustomFetch>(() => new Promise(() => {}))
 
         vi.useFakeTimers()
+        let settled = false
         const pending = request({
             httpMethod: 'POST',
             baseUri: 'https://api.todoist.com/api/v1/',
             relativePath: DEFAULT_ENDPOINT,
             customFetch,
-        }).catch((caught: unknown) => caught)
-        await vi.advanceTimersByTimeAsync(30_000)
+        })
+            .catch((caught: unknown) => caught)
+            .finally(() => {
+                settled = true
+            })
+        await vi.advanceTimersByTimeAsync(29_999)
+        const settledEarly = settled
+        await vi.advanceTimersByTimeAsync(1)
         const error = await pending
         vi.useRealTimers()
 
+        expect(settledEarly).toBe(false)
         // A POST without a request id isn't retried.
         expect(customFetch).toHaveBeenCalledTimes(1)
         expect(error).toBeInstanceOf(TodoistRequestError)
@@ -326,11 +334,12 @@ describe('httpClient', () => {
             baseUri: DEFAULT_BASE_URI,
             relativePath: DEFAULT_ENDPOINT,
             customFetch,
-        })
+        }).catch((caught: unknown) => caught)
         await vi.runAllTimersAsync()
-        await pending
+        const result = await pending
         vi.useRealTimers()
 
+        expect(result).toMatchObject({ status: 200, data: {} })
         expect(customFetch).toHaveBeenCalledTimes(2)
         const [first, second] = customFetch.mock.calls.map(
             ([, init]) => (init?.headers as Record<string, string> | undefined)?.['X-Request-Id'],
