@@ -1,4 +1,5 @@
 import {
+    API_VERSION,
     ENDPOINT_REST_PROJECTS,
     ENDPOINT_REST_PROJECTS_IMPORT,
     ENDPOINT_REST_TEMPLATES_FILE,
@@ -70,7 +71,10 @@ import { BaseClient } from './base-client'
  */
 export class TemplateClient extends BaseClient {
     private get templatesApiBase(): string {
-        return getTemplatesBaseUri(this.syncApiBase)
+        // A profile on a newer API version than the templates' v1.6 uses its own version.
+        return this.profile.apiVersion === API_VERSION
+            ? getTemplatesBaseUri(this.syncApiBase)
+            : this.syncApiBase
     }
 
     async exportProjectAsCsv(args: ExportProjectAsCsvArgs): Promise<string> {

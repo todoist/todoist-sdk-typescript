@@ -1,3 +1,4 @@
+import { DEFAULT_API_PROFILE, type ApiProfile } from '../experimental/api-profile'
 import type { SyncRequestContext } from '../transport/sync-request'
 import type { CustomFetch, CustomHeaders } from '../types/http'
 
@@ -19,13 +20,15 @@ export abstract class BaseClient {
     protected readonly apiRootBase: string
     protected readonly customFetch?: CustomFetch
     protected readonly customHeaders?: CustomHeaders
+    protected readonly profile: ApiProfile
 
-    constructor(context: SyncRequestContext) {
+    constructor(context: SyncRequestContext & { profile?: ApiProfile }) {
         this.authToken = context.authToken
         this.syncApiBase = context.syncApiBase
         this.apiRootBase = new URL('/', context.syncApiBase).toString()
         this.customFetch = context.customFetch
         this.customHeaders = context.customHeaders
+        this.profile = context.profile ?? DEFAULT_API_PROFILE
     }
 
     protected get syncContext(): SyncRequestContext {

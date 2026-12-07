@@ -1,4 +1,4 @@
-import { ENDPOINT_SYNC } from '../consts/endpoints'
+import { ENDPOINT_SYNC, getSyncBaseUri } from '../consts/endpoints'
 import { TodoistArgumentError, TodoistSyncError } from '../types'
 import type { CustomFetch, CustomHeaders } from '../types/http'
 import {
@@ -161,7 +161,8 @@ export async function performSyncRequest(
         : syncRequest
     const response = await request<Record<string, unknown>>({
         httpMethod: 'POST',
-        baseUri: ctx.syncApiBase,
+        // Sync stays on API v1 for every entry point: the experimental Sync shapes don't exist yet.
+        baseUri: getSyncBaseUri(ctx.syncApiBase),
         relativePath: ENDPOINT_SYNC,
         apiToken: ctx.authToken,
         customFetch: ctx.customFetch,
