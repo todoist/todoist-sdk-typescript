@@ -513,6 +513,107 @@ describe('TodoistApi sync endpoint', () => {
 
             expect(response.dayOrders).toEqual({ '6Jf8VQXxpwv56VQ7': 1, '6X7rM8997g3RQmvh': 2 })
         })
+
+        test('parses userItemOrders rows, including a cleared one', async () => {
+            mockApiResponse({
+                endpoint: `${getSyncBaseUri()}${ENDPOINT_SYNC}`,
+                data: {
+                    user_item_orders: [
+                        {
+                            item_id: '6Jf8VQXxpwv56VQ7',
+                            scope: 'day',
+                            scope_id: 0,
+                            order_key: 'a1',
+                            is_deleted: false,
+                        },
+                        {
+                            item_id: '6X7rM8997g3RQmvh',
+                            scope: 'day',
+                            scope_id: 0,
+                            order_key: null,
+                            is_deleted: true,
+                        },
+                    ],
+                },
+                options: { method: 'POST' },
+            })
+
+            const response = await getTarget().sync({
+                resourceTypes: ['user_item_orders'],
+                syncToken: '*',
+            })
+
+            expect(response.userItemOrders).toEqual([
+                {
+                    itemId: '6Jf8VQXxpwv56VQ7',
+                    scope: 'day',
+                    scopeId: 0,
+                    orderKey: 'a1',
+                    isDeleted: false,
+                },
+                {
+                    itemId: '6X7rM8997g3RQmvh',
+                    scope: 'day',
+                    scopeId: 0,
+                    orderKey: null,
+                    isDeleted: true,
+                },
+            ])
+        })
+
+        test('rejects a userItemOrders row whose orderKey is not a string', async () => {
+            mockApiResponse({
+                endpoint: `${getSyncBaseUri()}${ENDPOINT_SYNC}`,
+                data: {
+                    user_item_orders: [
+                        {
+                            item_id: '6Jf8VQXxpwv56VQ7',
+                            scope: 'day',
+                            scope_id: 0,
+                            order_key: 1,
+                            is_deleted: false,
+                        },
+                    ],
+                },
+                options: { method: 'POST' },
+            })
+
+            await expect(
+                getTarget().sync({ resourceTypes: ['user_item_orders'], syncToken: '*' }),
+            ).rejects.toThrow(ZodError)
+        })
+
+        test.each(['a1', null])(
+            'sends user_item_order_update with orderKey %s',
+            async (orderKey) => {
+                let args: unknown
+                server.use(
+                    http.post(`${getSyncBaseUri()}${ENDPOINT_SYNC}`, async ({ request }) => {
+                        const body = (await request.json()) as {
+                            commands: Array<{ args: unknown }>
+                        }
+                        args = body.commands[0].args
+                        return HttpResponse.json({})
+                    }),
+                )
+
+                await getTarget().sync({
+                    commands: [
+                        createCommand('user_item_order_update', {
+                            itemId: '6Jf8VQXxpwv56VQ7',
+                            scope: 'day',
+                            orderKey,
+                        }),
+                    ],
+                })
+
+                expect(args).toEqual({
+                    item_id: '6Jf8VQXxpwv56VQ7',
+                    scope: 'day',
+                    order_key: orderKey,
+                })
+            },
+        )
     })
 
     describe('command results', () => {

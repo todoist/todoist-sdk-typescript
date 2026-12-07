@@ -81,6 +81,7 @@ import type {
     TaskDeleteArgs,
     TaskUpdateDayOrderArgs,
 } from './tasks'
+import type { UserItemOrderUpdateArgs } from './user-item-orders'
 import type { ViewOptionsSetArgs, ViewOptionsDeleteArgs } from './view-options'
 import type {
     WorkspaceFilterAddArgs,
@@ -125,6 +126,9 @@ export type SyncCommandsMap = {
     item_update_date_complete: TaskUpdateDateCompleteArgs
     item_delete: TaskDeleteArgs
     item_update_day_orders: TaskUpdateDayOrderArgs
+
+    // User Item Orders
+    user_item_order_update: UserItemOrderUpdateArgs
 
     // Projects
     project_add: ProjectAddArgs
@@ -286,3 +290,4 @@ export * from './view-options'
 export * from './project-view-options'
 export * from './calendars'
 export * from './others'
+export * from './user-item-orders'

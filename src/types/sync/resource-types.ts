@@ -29,6 +29,7 @@ export const SYNC_RESOURCE_TYPES = [
     'role_actions',
     'folders',
     'day_orders',
+    'user_item_orders',
     'calendars',
     'calendar_accounts',
     'suggestions',
