@@ -20,28 +20,28 @@ describe('authentication', () => {
                 'SomeState',
                 ['data:read_write'] as Permission[],
                 undefined,
-                'https://todoist.com/oauth/authorize?client_id=SomeId&scope=data:read_write&state=SomeState',
+                'https://todoist.com/oauth/authorize?client_id=SomeId&response_type=code&scope=data%3Aread_write&state=SomeState',
             ],
             [
                 'SomeId',
                 'SomeState',
                 ['data:read', 'project:delete'] as Permission[],
                 undefined,
-                'https://todoist.com/oauth/authorize?client_id=SomeId&scope=data:read,project:delete&state=SomeState',
+                'https://todoist.com/oauth/authorize?client_id=SomeId&response_type=code&scope=data%3Aread%2Cproject%3Adelete&state=SomeState',
             ],
             [
                 'SomeId',
                 'SomeState',
                 ['data:read_write'] as Permission[],
                 'https://staging.todoist.com',
-                'https://staging.todoist.com/oauth/authorize?client_id=SomeId&scope=data:read_write&state=SomeState',
+                'https://staging.todoist.com/oauth/authorize?client_id=SomeId&response_type=code&scope=data%3Aread_write&state=SomeState',
             ],
             [
                 'SomeId',
                 'SomeState',
                 ['data:read', 'project:delete'] as Permission[],
                 'https://staging.todoist.com',
-                'https://staging.todoist.com/oauth/authorize?client_id=SomeId&scope=data:read,project:delete&state=SomeState',
+                'https://staging.todoist.com/oauth/authorize?client_id=SomeId&response_type=code&scope=data%3Aread%2Cproject%3Adelete&state=SomeState',
             ],
         ] as const
 
@@ -52,6 +52,17 @@ describe('authentication', () => {
                 expect(url).toEqual(expected)
             },
         )
+
+        test('encodes the state, so it comes back as it was sent', () => {
+            const url = getAuthorizationUrl({
+                clientId: 'SomeId',
+                permissions: ['data:read'],
+                state: 'a&scope=data:delete',
+            })
+
+            expect(new URL(url).searchParams.get('state')).toBe('a&scope=data:delete')
+            expect(new URL(url).searchParams.getAll('scope')).toEqual(['data:read'])
+        })
 
         test('throws error if no permissions requested', () => {
             expect.assertions(1)
@@ -74,64 +85,72 @@ describe('authentication', () => {
             code: 'TheCode',
         }
 
-        const successfulTokenResponse = {
-            accessToken: 'AToken',
-            tokenType: 'Bearer',
-        }
-
-        test('returns values from successful request', async () => {
+        test('sends the code with grant_type and returns the token', async () => {
+            let capturedBody: unknown = null
             server.use(
-                http.post('https://todoist.com/oauth/access_token', () => {
-                    return HttpResponse.json(successfulTokenResponse, { status: 200 })
+                http.post('https://todoist.com/oauth/access_token', async ({ request }) => {
+                    capturedBody = await request.json()
+                    return HttpResponse.json(
+                        { access_token: 'AToken', token_type: 'Bearer' },
+                        { status: 200 },
+                    )
                 }),
             )
 
             const tokenResponse = await getAuthToken(defaultAuthRequest)
 
-            expect(tokenResponse).toEqual(successfulTokenResponse)
+            expect(capturedBody).toEqual({
+                grant_type: 'authorization_code',
+                client_id: 'SomeId',
+                client_secret: 'ASecret',
+                code: 'TheCode',
+            })
+            expect(tokenResponse).toEqual({ accessToken: 'AToken', tokenType: 'Bearer' })
         })
 
-        test('throws error if non 200 response', async () => {
-            const failureStatus = 400
+        test("rejects with the server's error description", async () => {
+            const errorBody = { error: 'invalid_grant', error_description: 'The code has expired' }
             server.use(
                 http.post('https://todoist.com/oauth/access_token', () => {
-                    return HttpResponse.json(undefined, { status: failureStatus })
+                    return HttpResponse.json(errorBody, { status: 400 })
                 }),
             )
 
-            expect.assertions(3)
+            const error = await getAuthToken(defaultAuthRequest).catch((e: unknown) => e)
 
-            try {
-                await getAuthToken(defaultAuthRequest)
-            } catch (e: unknown) {
-                assertInstance(e, TodoistRequestError)
-                expect(e.message).toEqual('Authentication token exchange failed.')
-                expect(e.httpStatusCode).toEqual(failureStatus)
-                expect(e.responseData).toBeUndefined()
-            }
+            assertInstance(error, TodoistRequestError)
+            expect(error.message).toEqual('The code has expired')
+            expect(error.httpStatusCode).toEqual(400)
+            expect(error.responseData).toEqual(errorBody)
+        })
+
+        test('rejects with the status when the server gives no description', async () => {
+            server.use(
+                http.post('https://todoist.com/oauth/access_token', () => {
+                    return HttpResponse.json(undefined, { status: 400 })
+                }),
+            )
+
+            const error = await getAuthToken(defaultAuthRequest).catch((e: unknown) => e)
+
+            assertInstance(error, TodoistRequestError)
+            expect(error.message).toEqual('Request failed with status 400')
+            expect(error.httpStatusCode).toEqual(400)
+            expect(error.responseData).toBeUndefined()
         })
 
         test('throws error if token not present in response', async () => {
-            const missingTokenResponse = {
-                accessToken: undefined,
-                tokenType: undefined,
-            }
-
             server.use(
                 http.post('https://todoist.com/oauth/access_token', () => {
-                    return HttpResponse.json(missingTokenResponse, { status: 200 })
+                    return HttpResponse.json({ token_type: 'Bearer' }, { status: 200 })
                 }),
             )
 
-            expect.assertions(2)
+            const error = await getAuthToken(defaultAuthRequest).catch((e: unknown) => e)
 
-            try {
-                await getAuthToken(defaultAuthRequest)
-            } catch (e: unknown) {
-                assertInstance(e, TodoistRequestError)
-                expect(e.message).toEqual('Authentication token exchange failed.')
-                expect(e.responseData).toEqual(missingTokenResponse)
-            }
+            assertInstance(error, TodoistRequestError)
+            expect(error.message).toEqual('The token response carried no access token')
+            expect(error.httpStatusCode).toEqual(200)
         })
     })
 
@@ -150,10 +169,10 @@ describe('authentication', () => {
                     capturedBody = await request.json()
                     return HttpResponse.json(
                         {
-                            accessToken: 'ANewToken',
-                            tokenType: 'Bearer',
-                            refreshToken: 'ANewRefreshToken',
-                            expiresIn: 3600,
+                            access_token: 'ANewToken',
+                            token_type: 'Bearer',
+                            refresh_token: 'ANewRefreshToken',
+                            expires_in: 3600,
                         },
                         { status: 200 },
                     )
@@ -180,7 +199,7 @@ describe('authentication', () => {
             server.use(
                 http.post('https://staging.todoist.com/oauth/access_token', () => {
                     return HttpResponse.json(
-                        { accessToken: 'ANewToken', tokenType: 'Bearer' },
+                        { access_token: 'ANewToken', token_type: 'Bearer' },
                         { status: 200 },
                     )
                 }),
@@ -200,7 +219,7 @@ describe('authentication', () => {
                 http.post('https://todoist.com/oauth/access_token', async ({ request }) => {
                     capturedBody = await request.json()
                     return HttpResponse.json(
-                        { accessToken: 'ANewToken', tokenType: 'Bearer' },
+                        { access_token: 'ANewToken', token_type: 'Bearer' },
                         { status: 200 },
                     )
                 }),
@@ -229,32 +248,25 @@ describe('authentication', () => {
                 await refreshAuthToken(defaultRefreshRequest)
             } catch (e: unknown) {
                 assertInstance(e, TodoistRequestError)
-                expect(e.message).toEqual('Authentication token refresh failed.')
+                expect(e.message).toEqual('Request failed with status 400')
                 expect(e.httpStatusCode).toEqual(failureStatus)
             }
         })
 
         test('throws error if token not present in response', async () => {
-            const missingTokenResponse = {
-                accessToken: undefined,
-                tokenType: undefined,
-            }
-
             server.use(
                 http.post('https://todoist.com/oauth/access_token', () => {
-                    return HttpResponse.json(missingTokenResponse, { status: 200 })
+                    // A body without the access token can still hold the refresh token,
+                    // so it isn't kept on the error.
+                    return HttpResponse.json({ refresh_token: 'ARefreshToken' }, { status: 200 })
                 }),
             )
 
-            expect.assertions(2)
+            const error = await refreshAuthToken(defaultRefreshRequest).catch((e: unknown) => e)
 
-            try {
-                await refreshAuthToken(defaultRefreshRequest)
-            } catch (e: unknown) {
-                assertInstance(e, TodoistRequestError)
-                expect(e.message).toEqual('Authentication token refresh failed.')
-                expect(e.responseData).toEqual(missingTokenResponse)
-            }
+            assertInstance(error, TodoistRequestError)
+            expect(error.message).toEqual('The token response carried no access token')
+            expect(error.responseData).toBeUndefined()
         })
     })
 
@@ -373,7 +385,7 @@ describe('authentication', () => {
                 await registerClient(defaultRegistrationRequest)
             } catch (e: unknown) {
                 assertInstance(e, TodoistRequestError)
-                expect(e.message).toEqual('Dynamic client registration failed.')
+                expect(e.message).toEqual('invalid_client_metadata')
                 expect(e.httpStatusCode).toEqual(400)
                 expect(e.responseData).toEqual({ error: 'invalid_client_metadata' })
             }
@@ -395,8 +407,9 @@ describe('authentication', () => {
                 await registerClient(defaultRegistrationRequest)
             } catch (e: unknown) {
                 assertInstance(e, TodoistRequestError)
-                expect(e.message).toEqual('Dynamic client registration failed.')
-                expect(e.responseData).toBeDefined()
+                expect(e.message).toEqual('The registration response carried no client_id')
+                // The body can hold a client secret, so it isn't kept on the error.
+                expect(e.responseData).toBeUndefined()
             }
         })
 

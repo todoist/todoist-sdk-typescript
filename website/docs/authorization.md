@@ -20,7 +20,11 @@ import {
 const state = getAuthStateParameter()
 
 // 2. Get authorization URL
-const url = getAuthorizationUrl('YOUR_CLIENT_ID', ['data:read', 'task:add'], state)
+const url = getAuthorizationUrl({
+    clientId: 'YOUR_CLIENT_ID',
+    permissions: ['data:read', 'task:add'],
+    state,
+})
 
 // 3. Redirect user to the authorization URL
 // 4. Handle OAuth callback and get code
@@ -54,7 +58,10 @@ const task = await api.addTask({
 -   [`getAuthStateParameter()`](./api/functions/getAuthStateParameter) - Creates secure state parameter
 -   [`getAuthorizationUrl()`](./api/functions/getAuthorizationUrl) - Generates OAuth2 authorization URL
 -   [`getAuthToken()`](./api/functions/getAuthToken) - Exchanges code for access token
+-   [`refreshAuthToken()`](./api/functions/refreshAuthToken) - Exchanges a refresh token for a new access token
 -   [`revokeToken()`](./api/functions/revokeToken) - Revokes an access token (RFC 7009)
+
+A failed request rejects with a `TodoistRequestError` carrying the HTTP status, with the server's `error_description` as its message when it gives one.
 
 ## Available Scopes
 
