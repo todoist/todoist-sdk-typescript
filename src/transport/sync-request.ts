@@ -161,7 +161,8 @@ export async function performSyncRequest(
         : syncRequest
     const response = await request<Record<string, unknown>>({
         httpMethod: 'POST',
-        // Sync stays on API v1 for every entry point: the experimental Sync shapes don't exist yet.
+        // `syncApiBase` carries the entry point's REST version; Sync stays on API v1 for both
+        // entry points until the experimental one has its own Sync shapes.
         baseUri: getSyncBaseUri(ctx.syncApiBase),
         relativePath: ENDPOINT_SYNC,
         apiToken: ctx.authToken,

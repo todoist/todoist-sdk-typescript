@@ -3,7 +3,7 @@ import {
     ENDPOINT_REST_LABELS,
     ENDPOINT_REST_LABELS_SEARCH,
     ENDPOINT_REST_PROJECTS,
-    ENDPOINT_REST_TEMPLATES_FILE,
+    ENDPOINT_REST_TEMPLATES_PREVIEW,
     ENDPOINT_SYNC,
     getSyncBaseUri,
 } from '../consts/endpoints'
@@ -13,7 +13,7 @@ import { DEFAULT_AUTH_TOKEN, DEFAULT_LABEL, DEFAULT_PROJECT } from '../test-util
 const API_V1_8 = 'https://api.todoist.com/api/v1.8/'
 
 const { order: _order, ...LABEL_FIELDS } = DEFAULT_LABEL
-const RAW_LABEL = { ...LABEL_FIELDS, is_favorite: false, order_key: 'a1V' }
+const RAW_LABEL = { ...LABEL_FIELDS, order_key: 'a1V' }
 const LABEL = { ...LABEL_FIELDS, orderKey: 'a1V' }
 
 function getTarget() {
@@ -37,7 +37,7 @@ describe('experimental TodoistApi', () => {
                 data: { ...labelWithoutKey, order: 1 },
             })
 
-            await expect(getTarget().getLabel('123')).rejects.toThrow()
+            await expect(getTarget().getLabel('123')).rejects.toThrow('orderKey')
         })
     })
 
@@ -109,13 +109,24 @@ describe('experimental TodoistApi', () => {
         })
     })
 
-    describe('exportProjectAsCsv', () => {
+    describe('previewProjectAsTemplate', () => {
         test('requests API v1.8 instead of the v1.6 template routes', async () => {
-            mockApiResponse({ endpoint: `${API_V1_8}${ENDPOINT_REST_TEMPLATES_FILE}`, data: 'csv' })
+            mockApiResponse({
+                endpoint: `${API_V1_8}${ENDPOINT_REST_TEMPLATES_PREVIEW}`,
+                data: {
+                    template_type: 'project',
+                    workspace_id: null,
+                    projects: [],
+                    sections: [],
+                    items: [],
+                    notes: [],
+                    project_notes: [],
+                },
+            })
 
-            await getTarget().exportProjectAsCsv({ projectId: '123' })
+            const result = await getTarget().previewProjectAsTemplate('123')
 
-            expect(getLastRequest()?.url).toContain('/api/v1.8/')
+            expect(result.templateType).toBe('project')
         })
     })
 

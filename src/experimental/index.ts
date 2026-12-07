@@ -1,3 +1,4 @@
+import { API_PROFILE, type ApiProfile } from '../clients/api-profile'
 /**
  * `@todoist/sdk/experimental`: the SDK on the newest API version that orders by key
  * (API v1.8), where labels have `orderKey` and no integer `order`. Its types can change in
@@ -5,7 +6,7 @@
  */
 import { TodoistApi as DefaultTodoistApi, type TodoistApiOptions } from '../todoist-api'
 import type { GetLabelsArgs, SearchLabelsArgs } from '../types/labels/requests'
-import { API_PROFILE, type ApiProfile } from './api-profile'
+import { createValidator } from '../utils/validators'
 import {
     LabelSchema,
     type AddLabelArgs,
@@ -18,10 +19,13 @@ export * from '../index'
 export { LabelSchema }
 export type { AddLabelArgs, GetLabelsResponse, Label, UpdateLabelArgs }
 
+const labelValidators = createValidator(LabelSchema)
 const EXPERIMENTAL_API_PROFILE: ApiProfile = {
     apiVersion: 'v1.8',
-    // The label methods below are re-typed for this shape.
-    labelSchema: LabelSchema as unknown as ApiProfile['labelSchema'],
+    // The label methods of the TodoistApi type below return this shape.
+    validateLabel: labelValidators.validate as unknown as ApiProfile['validateLabel'],
+    validateLabelArray:
+        labelValidators.validateArray as unknown as ApiProfile['validateLabelArray'],
 }
 
 type KeyOrderedLabelMethods = 'getLabel' | 'getLabels' | 'searchLabels' | 'addLabel' | 'updateLabel'

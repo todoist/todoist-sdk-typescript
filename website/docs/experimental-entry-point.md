@@ -33,7 +33,7 @@ await api.addLabel({ name: 'Errands', orderKey: 'a1V' })
 | | `@todoist/sdk` | `@todoist/sdk/experimental` |
 | --- | --- | --- |
 | API version for REST methods | `/api/v1/` (templates: `/api/v1.6/`) | `/api/v1.8/` |
-| API version for `sync()` | `/api/v1/` | `/api/v1/` |
+| API version for `sync()` | `/api/v1/` | `/api/v1/`: labels from `sync()` keep the default shape |
 | `Label` | `order` (integer) | `orderKey` (string), no `order` |
 | `addLabel`, `updateLabel` | take `order` | take `orderKey` |
 | `LabelSchema`, `AddLabelArgs`, `UpdateLabelArgs`, `GetLabelsResponse` | integer shapes | key shapes |
@@ -42,6 +42,7 @@ Every other method and type is the same: the other resources return the same fie
 
 ## Things to know
 
-- A pagination cursor from one entry point is rejected by the other: API v1.8 answers a v1 cursor with HTTP 400. Start a new list instead.
+- A pagination cursor from one entry point is rejected by the other with HTTP 400. Start a new list instead.
 - API v1.8 ignores an integer `order` sent to it, and API v1 ignores `orderKey`.
-- To place a label between two others, give it a key that sorts between their keys as plain strings (`'a1' < 'a1V' < 'a2'`). Never compare keys with `localeCompare`.
+- Without `orderKey`, `addLabel` puts the new label after the others.
+- To place a label between two others, give it a key that sorts between their keys as plain strings, for example `'a1' < 'a1V' < 'a2'`. Keys may only use `0-9`, `A-Z` and `a-z`. Compare keys with `<` and `>`, never with `localeCompare`, which orders upper and lower case differently.

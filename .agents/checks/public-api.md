@@ -16,4 +16,4 @@ What consumers see: everything reachable from `src/index.ts` (`TodoistApi` and i
 - New exports, methods and optional arguments (additive) in a `feat:` PR.
 - New optional fields in a response type, since the API may add fields at any time.
 - Internal modules not reachable from `src/index.ts`.
-- A changed type or behaviour that only `@todoist/sdk/experimental` (`src/experimental/`) exports, in a `feat:` PR. That entry point follows the newest API version that orders by key, and its guide says its types can change in any minor release. A change to what the default entry point exports still follows the rules above.
+- The `./experimental` path in `package.json#exports`, and a changed type or behaviour that only `@todoist/sdk/experimental` (`src/experimental/`) exports, in a `feat:` PR. That entry point follows the newest API version that orders by key, and its guide says its types can change in any minor release. A change to what the default entry point exports still follows the rules above.
