@@ -40,7 +40,7 @@
         "verify": "node .agents/scripts/verify.mjs",
         "review:worktree": "node .agents/scripts/review-worktree.ts",
         "api:request": "node ./scripts/todoist-api-request.cjs",
-        "build:esm": "npx tsc -p tsconfig.esm.json",
+        "build:esm": "npx tsc -p tsconfig.build.json",
         "build:fix-esm": "node scripts/fix-esm-imports.cjs",
         "build:fix-dts": "node scripts/fix-dts-imports.cjs",
         "build": "npm-run-all clean build:esm build:fix-esm build:fix-dts",
