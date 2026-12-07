@@ -14,7 +14,7 @@ Assert what the caller gets or what reaches the API: the returned value, the req
 
 | Flag                                                                                                 | Fine                                                                                                                                                                                            |
 | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `toHaveBeenCalled()` as the only evidence the behaviour happened: nothing checks arguments or output | `toHaveBeenCalledTimes()` next to assertions on the arguments (`src/transport/http-client.test.ts:334`)                                                                                         |
+| `toHaveBeenCalled()` as the only evidence the behaviour happened: nothing checks arguments or output | `toHaveBeenCalledTimes()` next to assertions on the arguments (`src/transport/http-client.test.ts:343`)                                                                                         |
 |                                                                                                      | `.not.toHaveBeenCalled()`: proves a call did **not** happen, such as the global `fetch` when sdk-core's default fetch is in use (`src/transport/real-transport.test.ts:113`)                    |
 | `toBeDefined()` as the last word on a value                                                          | The same as a guard right before reading the value's fields (`src/todoist-api.uploads.test.ts:54`)                                                                                              |
 | `toMatchObject` or `objectContaining` where the point of the test is the whole value                 | `toMatchObject` on a captured request body when the test is about one field being sent (`src/todoist-api.projects.test.ts:155`); `objectContaining` for the `fetch` options beside an exact URL |
@@ -42,7 +42,7 @@ None exist. `.only` fails in CI (`CI=true`, which `npm run verify` sets too). Do
 
 ## 6. Fake timers only for the retry clock
 
-A few tests use fake timers, all for retry and timeout delays (`src/transport/http-client.test.ts:300`). Fine there, with `advanceTimersByTimeAsync` and the timers restored afterwards. Flag a real sleep that only hopes something has finished; await the promise or use `vi.waitFor`.
+A few tests use fake timers, all for retry and timeout delays (`src/transport/http-client.test.ts:305`). Fine there, with `advanceTimersByTimeAsync` and the timers restored afterwards. Flag a real sleep that only hopes something has finished; await the promise or use `vi.waitFor`.
 
 ## 7. No snapshots
 
