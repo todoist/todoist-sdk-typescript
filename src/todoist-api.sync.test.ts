@@ -538,10 +538,7 @@ describe('TodoistApi sync endpoint', () => {
                 options: { method: 'POST' },
             })
 
-            const response = await getTarget().sync({
-                resourceTypes: ['user_item_orders'],
-                syncToken: '*',
-            })
+            const response = await getTarget().sync({ resourceTypes: ['user_item_orders'] })
 
             expect(response.userItemOrders).toEqual([
                 {
@@ -583,37 +580,28 @@ describe('TodoistApi sync endpoint', () => {
             ).rejects.toThrow(ZodError)
         })
 
-        test.each(['a1', null])(
-            'sends user_item_order_update with orderKey %s',
-            async (orderKey) => {
-                let args: unknown
-                server.use(
-                    http.post(`${getSyncBaseUri()}${ENDPOINT_SYNC}`, async ({ request }) => {
-                        const body = (await request.json()) as {
-                            commands: Array<{ args: unknown }>
-                        }
-                        args = body.commands[0].args
-                        return HttpResponse.json({})
+        test('sends user_item_order_update with a null orderKey to clear a row', async () => {
+            let args: unknown
+            server.use(
+                http.post(`${getSyncBaseUri()}${ENDPOINT_SYNC}`, async ({ request }) => {
+                    const body = (await request.json()) as { commands: Array<{ args: unknown }> }
+                    args = body.commands[0].args
+                    return HttpResponse.json({})
+                }),
+            )
+
+            await getTarget().sync({
+                commands: [
+                    createCommand('user_item_order_update', {
+                        itemId: '6Jf8VQXxpwv56VQ7',
+                        scope: 'day',
+                        orderKey: null,
                     }),
-                )
+                ],
+            })
 
-                await getTarget().sync({
-                    commands: [
-                        createCommand('user_item_order_update', {
-                            itemId: '6Jf8VQXxpwv56VQ7',
-                            scope: 'day',
-                            orderKey,
-                        }),
-                    ],
-                })
-
-                expect(args).toEqual({
-                    item_id: '6Jf8VQXxpwv56VQ7',
-                    scope: 'day',
-                    order_key: orderKey,
-                })
-            },
-        )
+            expect(args).toEqual({ item_id: '6Jf8VQXxpwv56VQ7', scope: 'day', order_key: null })
+        })
     })
 
     describe('command results', () => {

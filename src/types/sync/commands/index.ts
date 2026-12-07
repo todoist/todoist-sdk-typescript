@@ -275,6 +275,7 @@ export type SyncCommand<Type extends SyncCommandType | string = string> = {
 // Re-export all domain types
 export * from './shared'
 export * from './tasks'
+export * from './user-item-orders'
 export * from './projects'
 export * from './sections'
 export * from './labels'
@@ -290,4 +291,3 @@ export * from './view-options'
 export * from './project-view-options'
 export * from './calendars'
 export * from './others'
-export * from './user-item-orders'
