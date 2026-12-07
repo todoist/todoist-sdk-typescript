@@ -214,6 +214,10 @@ await api.getTasksByFilter({
 })
 ```
 
+## Order Keys
+
+Todoist can order projects, sections and other items with string order keys (`orderKey`) as well as the integer order fields. Use `generateOrderKeyBetween` and `generateOrderKeysBetween` to make keys and `compareOrderKeys` to sort by them. The [fractional indexing guide](https://doist.github.io/todoist-sdk-typescript/fractional-indexing) explains how to write keys through `sync` and which resources support them.
+
 ## Development and Testing
 
 Instead of having an example app in the repository to assist development and testing, we have included [ts-node](https://github.com/TypeStrong/ts-node) as a dev dependency. This allows us to have a scratch file locally that can import and utilize the API while developing or reviewing pull requests without having to manage a separate app project.
