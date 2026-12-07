@@ -2,7 +2,7 @@ import { vi } from 'vitest'
 import { server, http, HttpResponse, getLastRequest, captureRequest } from './test-utils/msw-setup'
 import { TodoistApi } from './todoist-api'
 import type { Comment } from './types/comments'
-import type { CustomFetchResponse } from './types/http'
+import type { CustomFetchResponse, FileResponse } from './types/http'
 
 const FILE_URL = 'https://files.todoist.com/user_upload/v2/123/file.png'
 
@@ -378,6 +378,31 @@ describe('TodoistApi viewAttachment', () => {
                 redirect: 'manual',
             })
             expect(response.ok).toBe(true)
+        })
+
+        test('retries a download that got no response', async () => {
+            const mockCustomFetch =
+                vi.fn<(url: string, init?: RequestInit) => Promise<CustomFetchResponse>>()
+            mockCustomFetch.mockRejectedValueOnce(new TypeError('fetch failed'))
+            mockCustomFetch.mockResolvedValueOnce({
+                ok: true,
+                status: 200,
+                statusText: 'OK',
+                headers: { 'content-type': 'text/plain' },
+                text: () => Promise.resolve('after a retry'),
+                json: () => Promise.resolve({}),
+            })
+
+            const api = new TodoistApi('test-token', { customFetch: mockCustomFetch })
+            vi.useFakeTimers()
+            const pending = api.viewAttachment(FILE_URL).catch((caught: unknown) => caught)
+            // Skip the wait between attempts.
+            await vi.runAllTimersAsync()
+            const response = await pending
+            vi.useRealTimers()
+
+            expect(mockCustomFetch).toHaveBeenCalledTimes(2)
+            expect(await (response as FileResponse).text()).toBe('after a retry')
         })
 
         test('falls back to normal redirect following for opaque redirects', async () => {
