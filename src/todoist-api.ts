@@ -390,10 +390,7 @@ export class TodoistApi {
     async sync(syncRequest: SyncRequest, requestId?: string): Promise<SyncResponse> {
         // Any sub-client would do: its context carries the entry point's API profile, which this
         // class does not keep, because a new field would change its emitted types.
-        return performSyncRequest(this.viewOptionsClient.syncContext, syncRequest, {
-            requestId,
-            hasSyncCommands: Boolean(syncRequest.commands?.length),
-        })
+        return performSyncRequest(this.viewOptionsClient.syncContext, syncRequest, { requestId })
     }
 
     /**

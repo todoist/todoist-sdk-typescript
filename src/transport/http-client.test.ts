@@ -47,7 +47,8 @@ describe('httpClient', () => {
         expect(capturedRequest).toBeDefined()
         expect(capturedRequest?.url).toBe(url)
         expect(capturedRequest?.method).toBe('GET')
-        expect(capturedRequest?.headers['content-type']).toBe('application/json')
+        // A request without a body has no content type.
+        expect(capturedRequest?.headers['content-type']).toBeUndefined()
 
         expect(result.data).toEqual(DEFAULT_RESPONSE_DATA)
         expect(result.status).toBe(200)
@@ -74,7 +75,6 @@ describe('httpClient', () => {
         const capturedRequest = getLastRequest()
         expect(capturedRequest).toBeDefined()
         expect(capturedRequest?.headers['authorization']).toBe(`Bearer ${DEFAULT_AUTH_TOKEN}`)
-        expect(capturedRequest?.headers['content-type']).toBe('application/json')
     })
 
     test('request sends custom headers without letting them replace auth or request id', async () => {
@@ -219,6 +219,7 @@ describe('httpClient', () => {
         expect(capturedRequest).toBeDefined()
         expect(capturedRequest?.method).toBe('POST')
         expect(capturedRequest?.headers['authorization']).toBe(`Bearer ${DEFAULT_AUTH_TOKEN}`)
+        expect(capturedRequest?.headers['content-type']).toBe('application/json')
         expect(capturedRequest?.body).toEqual({ some_key: 'someValue' })
 
         expect(result.data).toEqual(DEFAULT_RESPONSE_DATA)
@@ -234,14 +235,19 @@ describe('httpClient', () => {
             }),
         )
 
-        await expect(
-            request({
-                httpMethod: 'GET',
-                baseUri: DEFAULT_BASE_URI,
-                relativePath: DEFAULT_ENDPOINT,
-                apiToken: DEFAULT_AUTH_TOKEN,
-            }),
-        ).rejects.toThrow(TodoistRequestError)
+        const error = await request({
+            httpMethod: 'GET',
+            baseUri: DEFAULT_BASE_URI,
+            relativePath: DEFAULT_ENDPOINT,
+            apiToken: DEFAULT_AUTH_TOKEN,
+        }).catch((caught: unknown) => caught)
+
+        expect(error).toBeInstanceOf(TodoistRequestError)
+        expect(error).toMatchObject({
+            message: 'Request failed with status 403',
+            httpStatusCode: statusCode,
+            responseData,
+        })
     })
 
     test('a request that gets no response rejects with a TodoistRequestError that isNetworkError recognises', async () => {

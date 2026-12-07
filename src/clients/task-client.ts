@@ -293,10 +293,7 @@ export class TaskClient extends BaseClient {
             resourceTypes: ['items'],
         }
 
-        const syncResponse = await performSyncRequest(this.syncContext, syncRequest, {
-            requestId,
-            hasSyncCommands: true,
-        })
+        const syncResponse = await performSyncRequest(this.syncContext, syncRequest, { requestId })
 
         if (!syncResponse.items?.length) {
             throw new TodoistRequestError('Tasks not found', 404)
