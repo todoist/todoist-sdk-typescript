@@ -6,7 +6,7 @@ import {
 import { TodoistArgumentError } from '../types/errors'
 
 /** Runs `build`, reporting sdk-core's `ArgumentError` as the SDK's own. */
-function withTodoistArgumentError<T>(build: () => T): T {
+export function withTodoistArgumentError<T>(build: () => T): T {
     try {
         return build()
     } catch (error) {

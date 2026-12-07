@@ -1,7 +1,17 @@
-import { createApiClient, type ApiRequestError } from '@todoist/sdk-core'
+import {
+    createApiClient,
+    type ApiRequestError,
+    type MultipartBody,
+    type QueryParams,
+} from '@todoist/sdk-core'
 import { TodoistRequestError } from '../types/errors'
-import type { CustomFetch, CustomHeaders, HttpMethod, HttpResponse } from '../types/http'
-import { isHttpError } from '../types/http'
+import type {
+    CustomFetch,
+    CustomHeaders,
+    FileResponse,
+    HttpMethod,
+    HttpResponse,
+} from '../types/http'
 import { VERBATIM_FIELDS } from '../utils/case-conversion'
 import { headersToRecord } from '../utils/headers'
 import { resolveFetch } from './default-fetch'
@@ -25,6 +35,8 @@ type RequestArgs = {
      * converted to snake_case. An array in a query string goes as JSON.
      */
     payload?: Record<string, unknown>
+    /** A `multipart/form-data` body, sent as it is in place of `payload`. */
+    body?: MultipartBody
     requestId?: string
     customHeaders?: CustomHeaders
     customFetch?: CustomFetch
@@ -58,12 +70,7 @@ export function toTodoistRequestError(error: unknown, originalStack?: Error): Er
             ? error
             : // The failure as `cause`, so that `isNetworkError` still recognises
               // an sdk-core `NetworkError` through this error.
-              new TodoistRequestError(error.message, {
-                  ...(isHttpError(error)
-                      ? { httpStatusCode: error.status, responseData: error.data }
-                      : {}),
-                  cause: error,
-              })
+              new TodoistRequestError(error.message, { cause: error })
     requestError.stack = originalStack ? originalStack.stack : error.stack
     return requestError
 }
@@ -76,8 +83,8 @@ export function isSuccess(response: HttpResponse): boolean {
  * Sends a request through sdk-core's API client: the bearer token, an
  * `X-Request-Id` generated for a `POST` outside `/api/v1/` unless the caller
  * gave one, the payload in snake_case as a JSON body or, for a `GET`, as query
- * parameters, a 30 second timeout per attempt and sdk-core's retries. Resolves
- * with the body in camelCase.
+ * parameters, a multipart `body` as it is, a 30 second timeout per attempt and
+ * sdk-core's retries. Resolves with the body in camelCase.
  *
  * Every failure rejects with a {@link TodoistRequestError}: an error status with
  * its status, body (as the API sent it) and headers, and a request that got no
@@ -90,6 +97,7 @@ export async function request<T>(args: RequestArgs): Promise<HttpResponse<T>> {
         relativePath,
         apiToken,
         payload,
+        body,
         requestId,
         customHeaders,
         customFetch,
@@ -119,7 +127,7 @@ export async function request<T>(args: RequestArgs): Promise<HttpResponse<T>> {
             path: relativePath,
             query: httpMethod === 'GET' ? payload : undefined,
             // The Todoist API takes a body on some DELETE endpoints too.
-            body: httpMethod === 'GET' ? undefined : payload,
+            body: httpMethod === 'GET' ? undefined : (body ?? payload),
             requestId: requestId || undefined,
             opaqueKeyMaps,
         })
@@ -129,6 +137,61 @@ export async function request<T>(args: RequestArgs): Promise<HttpResponse<T>> {
             // sdk-core doesn't pass the status text on, and nothing reads it.
             statusText: '',
             headers: headersToRecord(response.headers),
+        }
+    } catch (error: unknown) {
+        throw toTodoistRequestError(error, originalStack)
+    }
+}
+
+type DownloadArgs = {
+    /** The file's URL. */
+    url: string
+    /** Query parameters added to the URL. */
+    query?: QueryParams
+    apiToken: string
+    /** Whether the token goes with the first request. It never follows a redirect to another origin. */
+    sendToken: boolean
+    customHeaders?: CustomHeaders
+    customFetch?: CustomFetch
+}
+
+/**
+ * Downloads a file through sdk-core's API client and returns the response
+ * unread, for the caller to read as text, JSON or bytes.
+ *
+ * Redirects are followed by sdk-core, which drops the token and any
+ * `Authorization` header at the first change of origin, so a file server that
+ * redirects to a CDN never passes the token on, even through a `customFetch`
+ * that would forward it. Network failures are retried. There is no timeout:
+ * the caller reads the body at its own pace, and a file can be large.
+ *
+ * An error status rejects with a {@link TodoistRequestError} carrying the
+ * status and body, as for any other request.
+ */
+export async function download(args: DownloadArgs): Promise<FileResponse> {
+    const { url, query, apiToken, sendToken, customHeaders, customFetch } = args
+
+    const originalStack = new Error()
+
+    const client = createApiClient({
+        baseUrl: url,
+        token: apiToken,
+        fetch: resolveFetch(customFetch),
+        timeout: 0,
+        headers: customHeaders,
+        createError: toTodoistError,
+    })
+
+    try {
+        const response = await client.download({ url, query, auth: sendToken })
+        return {
+            ok: response.ok,
+            status: response.status,
+            statusText: response.statusText,
+            headers: headersToRecord(response.headers),
+            text: () => response.text(),
+            json: () => response.json(),
+            arrayBuffer: () => response.arrayBuffer(),
         }
     } catch (error: unknown) {
         throw toTodoistRequestError(error, originalStack)

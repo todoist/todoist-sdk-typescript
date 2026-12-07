@@ -99,28 +99,15 @@ describe('TodoistApi uploads', () => {
         })
 
         test.each([
-            {
-                description: 'Buffer',
-                file: Buffer.from('test file content'),
-                expectedError: 'fileName is required when uploading from a Buffer',
-            },
-            {
-                description: 'stream',
-                file: new Readable(),
-                expectedError: 'fileName is required when uploading from a stream',
-            },
-        ])(
-            'throws error when $description provided without fileName',
-            async ({ file, expectedError }) => {
-                const api = new TodoistApi('token')
+            { description: 'Buffer', file: Buffer.from('test file content') },
+            { description: 'stream', file: new Readable() },
+        ])('throws error when $description provided without fileName', async ({ file }) => {
+            const api = new TodoistApi('token')
 
-                await expect(
-                    api.uploadFile({
-                        file,
-                    }),
-                ).rejects.toThrow(expectedError)
-            },
-        )
+            await expect(api.uploadFile({ file })).rejects.toThrow(
+                'fileName is required when uploading bytes or a stream',
+            )
+        })
 
         test('uploads file with requestId', async () => {
             const api = new TodoistApi('token')
