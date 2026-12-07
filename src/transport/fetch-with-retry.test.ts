@@ -179,6 +179,27 @@ describe('fetchWithRetry', () => {
         )
     })
 
+    test('times out a customFetch that ignores its signal', async () => {
+        vi.useFakeTimers()
+
+        // Never settles, and never looks at the signal it's given.
+        const customFetch = vi.fn<CustomFetch>(() => new Promise<CustomFetchResponse>(() => {}))
+
+        const requestPromise = fetchWithRetry({
+            url: 'https://api.todoist.com/api/v1/tasks',
+            options: { method: 'GET', timeout: 20 },
+            retryConfig: { retries: 0 },
+            customFetch,
+        })
+        const requestExpectation = expect(requestPromise).rejects.toThrow(
+            'Request timed out after 20ms',
+        )
+
+        await vi.advanceTimersByTimeAsync(20)
+
+        await requestExpectation
+    })
+
     test('returns raw text when the response body is not JSON', async () => {
         const customFetch = vi.fn<CustomFetch>()
         customFetch.mockResolvedValue(createResponse('plain text response'))
