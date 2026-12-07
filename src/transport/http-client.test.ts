@@ -130,8 +130,8 @@ describe('httpClient', () => {
     test('a GET sends its query with arrays as JSON, a Date as its ISO string, and no nulls', async () => {
         const url = `${DEFAULT_BASE_URI}${DEFAULT_ENDPOINT}`
         server.use(
-            http.get(url, ({ request }) => {
-                captureRequest({ request, body: undefined })
+            http.get(url, async ({ request }) => {
+                await captureRequest(request)
                 return HttpResponse.json(DEFAULT_RESPONSE_DATA, { status: 200 })
             }),
         )
