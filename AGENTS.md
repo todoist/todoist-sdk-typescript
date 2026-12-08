@@ -49,6 +49,7 @@ npm run verify            # every CI check at once, with a recorded pass; run it
 - `src/index.ts` is the public API: everything it re-exports ships to every consumer.
 - `src/todoist-api.ts` holds `TodoistApi`, with the user-facing JSDoc for every method. Most methods delegate to an internal sub-client in `src/clients/` (`label-client.ts` and so on), which calls `request` from `src/transport/http-client.ts` and validates the response; `sync` goes through `src/transport/sync-request.ts`.
 - `src/types/<area>/` holds the Zod schemas and the types derived from them (`src/types/<area>/types.ts`) and the request and response shapes (`src/types/<area>/requests.ts`). `src/consts/endpoints.ts` holds the endpoint paths.
+- `src/experimental/` holds `@todoist/sdk/experimental`, the SDK on the newest API version that orders by key. [`src/experimental/README.md`](src/experimental/README.md) says how to use it and how it differs from `@todoist/sdk`.
 - `src/authentication.ts` holds the OAuth helpers; `src/utils/` the helpers, some exported through `src/utils/index.ts`.
 - Tests sit next to the code. `TodoistApi` tests are `src/todoist-api.<area>.test.ts`, with the API mocked by msw (`src/test-utils/msw-setup.ts`) and fixtures from `src/test-utils/test-defaults.ts`.
 

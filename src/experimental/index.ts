@@ -1,7 +1,7 @@
 /**
  * `@todoist/sdk/experimental`: the SDK on the newest API version that orders by key
  * (API v1.8), where labels have `orderKey` and no integer `order`. Its types can change in
- * any minor release, so pin an exact SDK version.
+ * any minor release, so pin an exact SDK version. See `README.md` in this folder.
  */
 import { API_PROFILE, type ApiProfile } from '../clients/api-profile'
 import { TodoistApi as DefaultTodoistApi, type TodoistApiOptions } from '../todoist-api'
