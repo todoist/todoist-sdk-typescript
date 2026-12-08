@@ -1,6 +1,6 @@
 import { API_VERSION } from '../consts/endpoints'
-import type { Label } from '../types/labels/types'
-import { validateLabel, validateLabelArray } from '../utils/validators'
+import { LabelSchema, type Label } from '../types/labels/types'
+import { createValidator } from '../utils/validators'
 
 /**
  * What one entry point's `TodoistApi` calls: the REST API version, and the validators for
@@ -9,14 +9,12 @@ import { validateLabel, validateLabelArray } from '../utils/validators'
  */
 export type ApiProfile = {
     apiVersion: string
-    validateLabel: (input: unknown) => Label
-    validateLabelArray: (input: unknown) => Label[]
+    label: ReturnType<typeof createValidator<Label>>
 }
 
 export const DEFAULT_API_PROFILE: ApiProfile = {
     apiVersion: API_VERSION,
-    validateLabel,
-    validateLabelArray,
+    label: createValidator(LabelSchema),
 }
 
 /** The `TodoistApi` options key that carries a profile. Not part of the public options type. */
