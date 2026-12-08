@@ -7,7 +7,7 @@ import { API_PROFILE, type ApiProfile } from '../clients/api-profile'
 import { TodoistApi as DefaultTodoistApi, type TodoistApiOptions } from '../todoist-api'
 import {
     LabelSchema,
-    labelValidator,
+    labelProfile,
     type AddLabelArgs,
     type GetLabelsResponse,
     type Label,
@@ -21,7 +21,7 @@ export type { AddLabelArgs, GetLabelsResponse, Label, UpdateLabelArgs }
 
 const EXPERIMENTAL_API_PROFILE: ApiProfile = {
     apiVersion: 'v1.8',
-    label: labelValidator,
+    ...labelProfile,
 }
 
 /**

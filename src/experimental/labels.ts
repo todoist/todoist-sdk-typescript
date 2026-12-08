@@ -26,8 +26,10 @@ export type AddLabelArgs = Omit<DefaultAddLabelArgs, 'order'> & { orderKey?: str
 /** Arguments for updating a label. `orderKey` moves it. */
 export type UpdateLabelArgs = Omit<DefaultUpdateLabelArgs, 'order'> & { orderKey?: string }
 
-// The methods of LabelMethods return this shape.
-export const labelValidator = createValidator(LabelSchema) as unknown as ApiProfile['label']
+/** The label part of the experimental API profile. The methods of `LabelMethods` return this shape. */
+export const labelProfile: Pick<ApiProfile, 'label'> = {
+    label: createValidator(LabelSchema) as unknown as ApiProfile['label'],
+}
 
 /** The `TodoistApi` label methods, with the key-ordered label shapes. */
 export type LabelMethods = {
