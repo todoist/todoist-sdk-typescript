@@ -48,6 +48,7 @@ class ExperimentalTodoistApi extends DefaultTodoistApi {
  * - A pagination cursor from `@todoist/sdk` is rejected here with HTTP 400, and the other way round.
  * - `sync()` still calls API v1 and returns labels with `order`, not `orderKey`.
  * - Compare order keys with `<` and `>`, never `localeCompare`, which orders case differently.
+ * - A label's `orderKey` can be `null`; such a label sorts last.
  */
 export const TodoistApi = ExperimentalTodoistApi as unknown as new (
     authToken: string,
