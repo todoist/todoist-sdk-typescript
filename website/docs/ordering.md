@@ -66,7 +66,7 @@ A key orders an item among its siblings, such as the sections of one project.
 
 - **Compare keys as plain strings**, by character code. `Zz` sorts before `a0`, because upper-case letters come before lower-case ones. Never use `localeCompare` or `Intl.Collator`: they put `a0` before `Zz`.
 - **Break ties by id**, so the order is stable. Two siblings rarely share a key, but it can happen, for example when other clients still reorder with the integer fields.
-- **Put items without a key last.** The server gives a new item a key when the request sends none.
+- **Put items without a key last.** `orderKey` can be missing, for example on a deleted item.
 - **Projects in a workspace sort by `defaultOrderKey`**, not `orderKey`. Compare it the same way.
 
 [`compareOrderKeys`](./api/functions/compareOrderKeys) compares two keys and puts a missing key last:
@@ -156,11 +156,9 @@ if (moved) {
 }
 ```
 
-This works when every item in the list has a key. If one has none, give the whole list new keys first.
-
 ### Give a Whole List New Keys
 
-Use this when keys have grown too long, when two neighbors share a key, or when some items have no key. It takes keys from before the current first key, so no new key can collide with a key the list still holds while the commands run. It writes one command per item, so keep it for repairs. A Sync request takes at most 100 commands, so send them in batches.
+Use this when keys have grown too long, or when two neighbors share a key. It takes keys from before the current first key, so no new key can collide with a key the list still holds while the commands run. It writes one command per item, so keep it for repairs. A Sync request takes at most 100 commands, so send them in batches.
 
 ```typescript
 import { createCommand, generateOrderKeysBetween } from '@todoist/sdk'
@@ -187,10 +185,9 @@ Read the list again afterwards and check the order: the server also checks new k
 
 ## Moving From the Integer Order Fields
 
-If your code orders items with the integer fields, such as `childOrder` or `sectionOrder`, move one list at a time:
+Every item already has an order key, and the keys give the same order as the integer fields. There is no data to move: only your code changes. For projects, sections and folders, whose keys this SDK reads and writes:
 
-1. **Sort by key.** Sort the list with `compareOrderKeys`, as in [How a List Sorts](#how-a-list-sorts), instead of by the integer field.
-2. **Write keys.** When the user moves an item, send its new `orderKey` with a Sync command, as in [Move an Item to a Position](#move-an-item-to-a-position), instead of new integer values for the item and its siblings.
-3. **Fill in missing keys.** If some items in the list have no key, [give the whole list new keys](#give-a-whole-list-new-keys) once.
+1. **Sort by key.** Sort the list with `compareOrderKeys`, as in [How a List Sorts](#how-a-list-sorts), instead of by `childOrder` or `sectionOrder`.
+2. **Write keys.** When the user moves an item, send its new key with a Sync command, as in [Move an Item to a Position](#move-an-item-to-a-position), instead of new integer values for the item and its siblings.
 
-The integer fields still work in API v1, so code that still uses them keeps working while you move.
+The integer fields still work in API v1. Code that orders tasks or labels keeps using them until this SDK supports their keys.
