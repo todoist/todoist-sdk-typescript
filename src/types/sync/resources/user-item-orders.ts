@@ -7,8 +7,8 @@ import { z } from 'zod'
 export const UserItemOrderSchema = z.looseObject({
     itemId: z.string(),
     /**
-     * Only `day` today: the user's order in Today and Upcoming. Kept as sent, so a scope
-     * the API adds later doesn't fail the sync.
+     * Only `day` for now: the user's own order of tasks within a day. Kept as sent, so a
+     * scope the API adds later doesn't fail the sync.
      */
     scope: z.string(),
     /** Always `0` for `day`. */
