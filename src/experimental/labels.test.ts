@@ -9,8 +9,8 @@ const { order: _order, ...LABEL_FIELDS } = DEFAULT_LABEL
 const RAW_LABEL = { ...LABEL_FIELDS, order_key: 'a1V' }
 const LABEL = { ...LABEL_FIELDS, orderKey: 'a1V' }
 
-function getTarget() {
-    return new TodoistApi(DEFAULT_AUTH_TOKEN)
+function getTarget(baseUrl = 'https://api.todoist.com') {
+    return new TodoistApi(DEFAULT_AUTH_TOKEN, { baseUrl })
 }
 
 describe('experimental TodoistApi label endpoints', () => {
