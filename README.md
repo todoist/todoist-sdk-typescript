@@ -32,6 +32,8 @@ api.getTasks()
 
 For more detailed reference documentation, have a look at the [Todoist API v1 Documentation](https://todoist.com/api/v1/docs).
 
+Guides on the [SDK docs site](https://todoist.github.io/todoist-sdk-typescript/) cover [authorization](https://todoist.github.io/todoist-sdk-typescript/authorization) and [fractional indexing](https://todoist.github.io/todoist-sdk-typescript/fractional-indexing).
+
 ### Migration Guide
 
 If you're migrating from an older version of the Todoist API (v9), please refer to the [official migration guide](https://todoist.com/api/v1/docs#tag/Migrating-from-v9) for detailed information about the changes and breaking updates.
@@ -213,10 +215,6 @@ await api.getTasksByFilter({
     query: `search: ${escapeFilterToken(searchText)}`,
 })
 ```
-
-## Order Keys
-
-Todoist can order projects, sections and other items with string order keys (`orderKey`) as well as the integer order fields. Use `generateOrderKeyBetween` and `generateOrderKeysBetween` to make keys and `compareOrderKeys` to sort by them. The [fractional indexing guide](https://doist.github.io/todoist-sdk-typescript/fractional-indexing) explains how to write keys through `sync` and which resources support them.
 
 ## Development and Testing
 
