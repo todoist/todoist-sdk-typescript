@@ -3,14 +3,15 @@ import { ENDPOINT_REST_LABELS, ENDPOINT_REST_LABELS_SEARCH } from '../consts/end
 import { getLastRequest, mockApiResponse } from '../test-utils/msw-setup'
 import { DEFAULT_AUTH_TOKEN, DEFAULT_LABEL } from '../test-utils/test-defaults'
 
-const API_V1_8 = 'https://api.todoist.com/api/v1.8/'
+const BASE_URL = 'https://custom.todoist.com'
+const API_V1_8 = `${BASE_URL}/api/v1.8/`
 
 const { order: _order, ...LABEL_FIELDS } = DEFAULT_LABEL
 const RAW_LABEL = { ...LABEL_FIELDS, order_key: 'a1V' }
 const LABEL = { ...LABEL_FIELDS, orderKey: 'a1V' }
 
-function getTarget(baseUrl = 'https://api.todoist.com') {
-    return new TodoistApi(DEFAULT_AUTH_TOKEN, { baseUrl })
+function getTarget() {
+    return new TodoistApi(DEFAULT_AUTH_TOKEN, { baseUrl: BASE_URL })
 }
 
 describe('experimental TodoistApi label endpoints', () => {

@@ -8,10 +8,11 @@ import {
 import { mockApiResponse } from '../test-utils/msw-setup'
 import { DEFAULT_AUTH_TOKEN, DEFAULT_PROJECT } from '../test-utils/test-defaults'
 
-const API_V1_8 = 'https://api.todoist.com/api/v1.8/'
+const BASE_URL = 'https://custom.todoist.com'
+const API_V1_8 = `${BASE_URL}/api/v1.8/`
 
-function getTarget(baseUrl = 'https://api.todoist.com') {
-    return new TodoistApi(DEFAULT_AUTH_TOKEN, { baseUrl })
+function getTarget() {
+    return new TodoistApi(DEFAULT_AUTH_TOKEN, { baseUrl: BASE_URL })
 }
 
 describe('experimental TodoistApi', () => {
@@ -61,7 +62,7 @@ describe('experimental TodoistApi', () => {
     describe('sync', () => {
         test('still requests API v1', async () => {
             mockApiResponse({
-                endpoint: `${getSyncBaseUri()}${ENDPOINT_SYNC}`,
+                endpoint: `${getSyncBaseUri(BASE_URL)}${ENDPOINT_SYNC}`,
                 data: { sync_token: 'abc', full_sync: true },
                 options: { method: 'POST' },
             })
