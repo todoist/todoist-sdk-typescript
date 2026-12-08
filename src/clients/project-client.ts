@@ -44,7 +44,6 @@ import {
     validateCollaboratorArray,
     validateCollaboratorStateArray,
     validateCommentArray,
-    validateFolder,
     validateNoteArray,
     validateProject,
     validateProjectArray,
@@ -339,7 +338,7 @@ export class ProjectClient extends BaseClient {
             comments: validateNoteArray(data.comments),
             collaborators: validateCollaboratorArray(data.collaborators),
             collaboratorStates: validateCollaboratorStateArray(data.collaboratorStates),
-            folder: data.folder ? validateFolder(data.folder) : null,
+            folder: data.folder ? this.profile.folder.validate(data.folder) : null,
             subprojects: validateWorkspaceProjectArray(data.subprojects),
         }
     }
