@@ -24,6 +24,17 @@ describe('experimental TodoistApi label endpoints', () => {
             expect(label).toEqual(LABEL)
         })
 
+        test('returns a label with a null order key', async () => {
+            mockApiResponse({
+                endpoint: `${API_V1_8}${ENDPOINT_REST_LABELS}/123`,
+                data: { ...RAW_LABEL, order_key: null },
+            })
+
+            const label = await getTarget().getLabel('123')
+
+            expect(label.orderKey).toBeNull()
+        })
+
         test('rejects a label without an order key', async () => {
             const { order_key: _orderKey, ...labelWithoutKey } = RAW_LABEL
             mockApiResponse({
@@ -45,6 +56,17 @@ describe('experimental TodoistApi label endpoints', () => {
             const { results } = await getTarget().getLabels()
 
             expect(results).toEqual([LABEL])
+        })
+
+        test('returns labels with a null order key', async () => {
+            mockApiResponse({
+                endpoint: `${API_V1_8}${ENDPOINT_REST_LABELS}`,
+                data: { results: [{ ...RAW_LABEL, order_key: null }], next_cursor: null },
+            })
+
+            const { results } = await getTarget().getLabels()
+
+            expect(results).toEqual([{ ...LABEL, orderKey: null }])
         })
     })
 

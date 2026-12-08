@@ -12,9 +12,12 @@ import { createValidator } from '../utils/validators'
 
 /** A label from API v1.8: ordered by `orderKey`, with no integer `order`. */
 export const LabelSchema = DefaultLabelSchema.omit({ order: true }).extend({
-    orderKey: z.string(),
+    orderKey: z.string().nullable(),
 })
-/** Represents a label in Todoist. Labels sort by comparing `orderKey` as plain strings. */
+/**
+ * Represents a label in Todoist. Labels sort by comparing `orderKey` as plain strings; a label
+ * with a `null` key sorts last.
+ */
 export type Label = z.infer<typeof LabelSchema>
 
 /** Response from retrieving labels. */
