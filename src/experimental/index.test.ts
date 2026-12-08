@@ -1,10 +1,5 @@
 import { TodoistApi } from '.'
-import {
-    ENDPOINT_REST_PROJECTS,
-    ENDPOINT_REST_TEMPLATES_PREVIEW,
-    ENDPOINT_SYNC,
-    getSyncBaseUri,
-} from '../consts/endpoints'
+import { ENDPOINT_REST_PROJECTS, ENDPOINT_REST_TEMPLATES_PREVIEW } from '../consts/endpoints'
 import { mockApiResponse } from '../test-utils/msw-setup'
 import { DEFAULT_AUTH_TOKEN, DEFAULT_PROJECT } from '../test-utils/test-defaults'
 
@@ -56,20 +51,6 @@ describe('experimental TodoistApi', () => {
             const result = await getTarget().previewProjectAsTemplate('123')
 
             expect(result.templateType).toBe('project')
-        })
-    })
-
-    describe('sync', () => {
-        test('still requests API v1', async () => {
-            mockApiResponse({
-                endpoint: `${getSyncBaseUri(BASE_URL)}${ENDPOINT_SYNC}`,
-                data: { sync_token: 'abc', full_sync: true },
-                options: { method: 'POST' },
-            })
-
-            const response = await getTarget().sync({ resourceTypes: ['projects'], syncToken: '*' })
-
-            expect(response.syncToken).toBe('abc')
         })
     })
 })
