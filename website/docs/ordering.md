@@ -156,7 +156,7 @@ tasks.sort(
 )
 ```
 
-To place a task in the day, pass the day order keys to `keyForMove` from [Move an Item to a Position](#move-an-item-to-a-position), and send the new key with `user_item_order_update`. When a task of the day has no key, give every task of the day a key first.
+To place a task in the day, pass the day order keys to `keyForMove` from [Move an Item to a Position](#move-an-item-to-a-position), and send the new key with `user_item_order_update`. Unlike the other keys, many tasks have no day order key: a new task has none. Before you move a task in a day where some tasks have no key, give every task of the day a key, as in [Give a Whole List New Keys](#give-a-whole-list-new-keys), with `user_item_order_update` commands.
 
 ```typescript
 import { createCommand } from '@todoist/sdk'
