@@ -8,7 +8,7 @@ import type {
 } from '../types/folders'
 import type { Folder } from '../types/sync/resources/folders'
 import { generatePath } from '../utils/request-helpers'
-import { IdSchema, validateFolder, validateFolderArray } from '../utils/validators'
+import { IdSchema } from '../utils/validators'
 import { BaseClient } from './base-client'
 
 /**
@@ -32,7 +32,7 @@ export class FolderClient extends BaseClient {
         })
 
         return {
-            results: validateFolderArray(results),
+            results: this.profile.folder.validateArray(results),
             nextCursor,
         }
     }
@@ -48,7 +48,7 @@ export class FolderClient extends BaseClient {
             customHeaders: this.customHeaders,
         })
 
-        return validateFolder(response.data)
+        return this.profile.folder.validate(response.data)
     }
 
     async addFolder(args: AddFolderArgs, requestId?: string): Promise<Folder> {
@@ -63,7 +63,7 @@ export class FolderClient extends BaseClient {
             requestId: requestId,
         })
 
-        return validateFolder(response.data)
+        return this.profile.folder.validate(response.data)
     }
 
     async updateFolder(id: string, args: UpdateFolderArgs, requestId?: string): Promise<Folder> {
@@ -79,7 +79,7 @@ export class FolderClient extends BaseClient {
             requestId: requestId,
         })
 
-        return validateFolder(response.data)
+        return this.profile.folder.validate(response.data)
     }
 
     async deleteFolder(id: string, requestId?: string): Promise<boolean> {
