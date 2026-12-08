@@ -114,7 +114,7 @@ Both throw a `TodoistArgumentError` when the neighbors are equal or in the wrong
 
 ## Writing a Key
 
-Send the key with a Sync command. In this SDK, `project_add`, `project_update`, `section_add` and `section_update` take `orderKey`. `project_update` also takes `defaultOrderKey`, for projects in a workspace, and `folder_add` and `folder_update` take `defaultOrderKey`:
+To write a key, send a Sync command. In this SDK, `project_add`, `project_update`, `section_add` and `section_update` take `orderKey`. `project_update` also takes `defaultOrderKey`, for projects in a workspace, and `folder_add` and `folder_update` take `defaultOrderKey`:
 
 ```typescript
 import { createCommand } from '@todoist/sdk'
@@ -124,7 +124,7 @@ await api.sync({
 })
 ```
 
-`sync` throws a `TodoistSyncError` when a command fails, for example when a key is longer than 100 characters. The REST methods, such as `addSection` and `updateSection`, have no order key argument.
+`sync` throws a `TodoistSyncError` when a command fails, for example when a key is longer than 100 characters.
 
 ## Recipes
 
