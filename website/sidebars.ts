@@ -16,7 +16,7 @@ const sidebars: SidebarsConfig = {
     typedocSidebar: [
         'about',
         'authorization',
-        'fractional-indexing',
+        'ordering',
         {
             type: 'category',
             label: 'API Reference',

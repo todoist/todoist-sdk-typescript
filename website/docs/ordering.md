@@ -1,15 +1,58 @@
 ---
-sidebar_label: Fractional Indexing
+sidebar_label: Ordering
 sidebar_position: 3
 ---
 
-# Fractional Indexing
+# Ordering
 
-Todoist can order projects, sections, tasks, labels, filters, folders and the Today view with **order keys**: short strings such as `a0`, `a1` and `a1V`. A list sorts by comparing the keys of its items. This system is called fractional indexing.
+Todoist keeps projects, sections, tasks, labels, filters, folders and the Today view in an order that the user sets. This page explains how that order works, and how to read and change it with the SDK.
 
-Order keys replace the integer order fields (`childOrder`, `sectionOrder`, `itemOrder` and others). The integer fields still work in API v1.
+Todoist can store the order in two ways:
 
-With integers, moving an item often means renumbering its siblings, and two clients that reorder the same list at the same time overwrite each other's numbers. With keys there is always room between two keys, so a move changes only the key of the item that moved.
+- **Integer order fields**, such as `childOrder`, `sectionOrder` and `itemOrder`. Each item has a whole number, and the list sorts by it. They still work in API v1.
+- **Order keys**: short strings such as `a0`, `a1` and `a1V`, in an `orderKey` field. The list sorts by comparing the keys of its items. Order keys replace the integer fields.
+
+## How Order Keys Work
+
+Order keys use a technique called **fractional indexing**. Think of positions as numbers on a line. Between 1 and 2 there is always room for another number, such as 1.5, and between 1 and 1.5 there is room for 1.25. So you can place an item between any two others without changing the numbers of the items around it.
+
+Order keys apply the same idea to strings, because a string never runs out of precision the way a floating-point number does. Between `a0` and `a1` there is `a0V`, and between `a0` and `a0V` there is `a0G`:
+
+```text
+a0 ──────────────────────────────────────────── a1
+│                        a0V                     │
+│            a0G                                 │
+│      a08                                       │
+```
+
+Each new key takes the middle of the gap. A key grows by a character only when the gap runs out: inserting again and again just after `a0` gives `a0V`, `a0G`, `a08`, `a04`, `a02`, `a01`, then `a00V`.
+
+### Why Not Integers
+
+With integers, moving an item often means renumbering its siblings. Here the user moves `D` from the end of the list to the second position:
+
+| Item | Integer order | Order key |
+| --- | --- | --- |
+| A | `1` | `a0` |
+| **D (moved)** | `4` → **`2`** | `a3` → **`a0V`** |
+| B | `2` → **`3`** | `a1` |
+| C | `3` → **`4`** | `a2` |
+
+With integers, three items change and need a write. With order keys, only the moved item changes. When two clients reorder the same list at the same time, integers overwrite each other's numbers; keys change only the items that moved.
+
+### What a Key Looks Like
+
+A key has an integer part and a fractional part:
+
+```text
+a 1 V
+│ │ └── fractional part: places the key between a1 and a2
+└─┴──── integer part: the letter says how many digits follow (a: 1, b: 2, ...)
+```
+
+- The integer part counts up as keys go to the end of the list: `a0`, `a1`, ..., `a9`, `aA`, ..., `az`, then `b00`. Upper-case letters count down before `a0`, for keys at the start of the list: `Zz` sorts just before `a0`.
+- The fractional part is optional and never ends in `0`. That is why the API rejects `a10`: its fractional part is `0`.
+- Digits are `0-9`, `A-Z` and `a-z`, in that order, which is the order of their character codes.
 
 ## How a List Sorts
 
@@ -133,7 +176,7 @@ Read the list again afterwards and check the order: the server also checks new k
 - **Two neighbors with the same key.** There is no key between two equal keys, so the generate functions throw. Give the second of the two, in sorted order, a key between the shared key and the next key in the list, or give the whole list new keys.
 - **Two clients that write into the same gap.** Both can make the same key, because the helpers always return the same key for the same neighbors. When a write uses a key that a sibling already has, the API keeps both items and stores the new one with another key right after the existing one. Read the list again after a write if you need the exact keys.
 - **The key length limit.** The API accepts keys of up to 100 characters and rejects longer ones, and the generate functions throw rather than return a longer key. Keys grow when you insert many times into the same gap: 200 inserts in a row just before the same item give a key of about 40 characters. When that limit is reached, give the list new keys.
-- **The allowed characters.** Keys use `0-9`, `A-Z` and `a-z`, in a fixed structure. Only send keys made by the helpers. API v1 rejects some malformed keys, such as `a10`, but stores others, such as keys with `-` or `.`. A neighbor key like that can make the helpers return a key outside the gap.
+- **Malformed keys.** Keys follow the structure in [What a Key Looks Like](#what-a-key-looks-like). Only send keys made by the helpers. API v1 rejects some malformed keys, such as `a10`, but stores others, such as keys with `-` or `.`. A neighbor key like that can make the helpers return a key outside the gap.
 
 ## What Works Today
 
