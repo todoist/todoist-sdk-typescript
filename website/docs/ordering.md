@@ -114,7 +114,7 @@ Both throw a `TodoistArgumentError` when the neighbors are equal or in the wrong
 
 ## Writing a Key
 
-Send the key with a Sync command. In this SDK, `project_add`, `project_update`, `section_add` and `section_update` take `orderKey`, and `folder_add` and `folder_update` take `defaultOrderKey`:
+Send the key with a Sync command. In this SDK, `project_add`, `project_update`, `section_add` and `section_update` take `orderKey`. `project_update` also takes `defaultOrderKey`, for projects in a workspace, and `folder_add` and `folder_update` take `defaultOrderKey`:
 
 ```typescript
 import { createCommand } from '@todoist/sdk'
