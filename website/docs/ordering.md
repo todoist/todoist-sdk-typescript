@@ -5,7 +5,7 @@ sidebar_position: 3
 
 # Ordering
 
-Todoist keeps projects, sections, tasks, labels, filters, folders and the Today view in an order that the user sets. This page explains how that order works, and how to read and change it with the SDK.
+Todoist keeps projects, sections, tasks, labels, filters and folders in an order that the user sets. This page explains how that order works, and how to read and change it with the SDK.
 
 Todoist can store the order in two ways:
 
