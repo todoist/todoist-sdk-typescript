@@ -117,7 +117,7 @@ await api.sync({
 })
 ```
 
-`sync` throws a `TodoistSyncError` when a command fails, for example when a key is longer than 100 characters. The REST methods, such as `addSection` and `updateSection`, have no order key argument. [What Works Today](#what-works-today) lists each resource.
+`sync` throws a `TodoistSyncError` when a command fails, for example when a key is longer than 100 characters. The REST methods, such as `addSection` and `updateSection`, have no order key argument.
 
 ## Recipes
 
@@ -176,22 +176,14 @@ Read the list again afterwards and check the order: the server also checks new k
 - **Two neighbors with the same key.** There is no key between two equal keys, so the generate functions throw. Give the second of the two, in sorted order, a key between the shared key and the next key in the list, or give the whole list new keys.
 - **Two clients that write into the same gap.** Both can make the same key, because the helpers always return the same key for the same neighbors. When a write uses a key that a sibling already has, the API keeps both items and stores the new one with another key right after the existing one. Read the list again after a write if you need the exact keys.
 - **The key length limit.** The API accepts keys of up to 100 characters and rejects longer ones, and the generate functions throw rather than return a longer key. Keys grow when you insert many times into the same gap: 200 inserts in a row just before the same item give a key of about 40 characters. When that limit is reached, give the list new keys.
-- **Malformed keys.** Keys follow the structure in [What a Key Looks Like](#what-a-key-looks-like). Only send keys made by the helpers. API v1 rejects some malformed keys, such as `a10`, but stores others, such as keys with `-` or `.`. A neighbor key like that can make the helpers return a key outside the gap.
+- **Malformed keys.** Keys follow the structure in [What a Key Looks Like](#what-a-key-looks-like). Only send keys made by the helpers. A malformed neighbor key can make the helpers return a key outside the gap.
 
-## What Works Today
+## Moving From the Integer Order Fields
 
-On API v1, Sync reads and writes keys for every resource below. REST reads them for most resources. REST create requests ignore them, and REST update requests ignore them or reject a request that sends only the key.
+If your code orders items with the integer fields, such as `childOrder` or `sectionOrder`, move one list at a time:
 
-| Resource | Integer field | Key field | REST read | REST write | Sync read and write | In this SDK |
-| --- | --- | --- | --- | --- | --- | --- |
-| Projects | `child_order` | `order_key` | Yes | No | Yes | Reads `orderKey`; Sync commands take it |
-| Projects in a workspace | `default_order` | `default_order_key` | Yes | No | Yes | Reads `defaultOrderKey`; `project_update` takes it |
-| Sections | `section_order` | `order_key` | Yes | No | Yes | Reads `orderKey`; Sync commands take it |
-| Folders | `default_order`, `child_order` | `default_order_key` | Yes | No | Yes | Reads `defaultOrderKey`; Sync commands take it |
-| Tasks | `child_order` | `order_key` | Yes | No | Yes | No |
-| Today order of tasks | `day_order` | `order_key` in `user_item_orders` | No | No | Yes: the `user_item_orders` resource and the `user_item_order_update` command | No |
-| Labels | `order` (REST), `item_order` (Sync) | `order_key` | Yes | No | Yes | No |
-| Filters | `item_order` | `order_key` | No endpoint | No endpoint | Yes | No |
-| Workspace filters | `item_order` | `order_key` | No endpoint | No endpoint | Yes | No |
+1. **Sort by key.** Sort the list with `compareOrderKeys`, as in [How a List Sorts](#how-a-list-sorts), instead of by the integer field.
+2. **Write keys.** When the user moves an item, send its new `orderKey` with a Sync command, as in [Move an Item to a Position](#move-an-item-to-a-position), instead of new integer values for the item and its siblings.
+3. **Fill in missing keys.** If some items in the list have no key, [give the whole list new keys](#give-a-whole-list-new-keys) once.
 
-The SDK fields are the camelCase forms of the API fields: `order_key` is `orderKey`.
+The integer fields still work in API v1, so code that still uses them keeps working while you move.
