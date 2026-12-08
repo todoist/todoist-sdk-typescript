@@ -66,7 +66,8 @@ A key orders an item among its siblings, such as the sections of one project.
 
 - **Compare keys as plain strings**, by character code. `Zz` sorts before `a0`, because upper-case letters come before lower-case ones. Never use `localeCompare` or `Intl.Collator`: they put `a0` before `Zz`.
 - **Break ties by id**, so the order is stable. Two siblings rarely share a key, but it can happen, for example when other clients still reorder with the integer fields.
-- **Put items without a key last.** The server gives a new item a key when the request sends none. Projects in a workspace always have `orderKey: null`: sort them by `defaultOrderKey`.
+- **Put items without a key last.** The server gives a new item a key when the request sends none.
+- **Projects in a workspace sort by `defaultOrderKey`**, not `orderKey`. Compare it the same way.
 
 [`compareOrderKeys`](./api/functions/compareOrderKeys) compares two keys and puts a missing key last:
 
