@@ -33,6 +33,8 @@ Every other method and type is the same: the other resources return the same fie
 
 ## Things to know
 
+The doc comment on the exported `TodoistApi` in `index.ts` repeats the version warning, the cursor and `sync()` rules and the key comparison, because only that comment ships with the package. Update both when one changes.
+
 - A pagination cursor from one entry point is rejected by the other with HTTP 400. Start a new list instead.
 - API v1.8 ignores an integer `order` sent to it, and API v1 ignores `orderKey`.
 - Without `orderKey`, `addLabel` puts the new label after the others.
