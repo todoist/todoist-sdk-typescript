@@ -16,7 +16,7 @@ Todoist can store the order in two ways:
 
 Order keys use a technique called **fractional indexing**. Think of positions as numbers on a line. Between 1 and 2 there is always room for another number, such as 1.5, and between 1 and 1.5 there is room for 1.25. So you can place an item between any two others without changing the numbers of the items around it.
 
-Order keys apply the same idea to strings, because a string never runs out of precision the way a floating-point number does. Between `a0` and `a1` there is `a0V`, and between `a0` and `a0V` there is `a0G`:
+Order keys apply the same idea to strings. Between `a0` and `a1` there is `a0V`, and between `a0` and `a0V` there is `a0G`:
 
 ```text
 a0 ──────────────────────────────────────────── a1
@@ -26,6 +26,12 @@ a0 ─────────────────────────�
 ```
 
 Each new key takes the middle of the gap. A key grows by a character only when the gap runs out: inserting again and again just after `a0` gives `a0V`, `a0G`, `a08`, `a04`, `a02`, `a01`, then `a00V`.
+
+### Why Strings, Not Decimal Numbers
+
+A floating-point number has a fixed number of digits, so a gap can only be halved so many times. Insert just after the same item again and again, and after 52 inserts there is no number left between the two neighbors: the new position rounds to one of them.
+
+A string has no fixed length. When a gap gets small, the new key gets one character longer. The API accepts keys of up to 100 characters, which allows hundreds of inserts into the same gap, and a list that reaches the limit can [get new keys](#give-a-whole-list-new-keys).
 
 ### Why Not Integers
 
