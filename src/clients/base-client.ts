@@ -12,7 +12,7 @@ import type { ApiProfile } from './api-profile'
  * The constructor takes a {@link SyncRequestContext} — the same record
  * shape used by `performSyncRequest` — so there is a single type describing
  * "the HTTP identity an SDK component needs", not two types that must stay
- * in sync. It adds the entry point's {@link ApiProfile}.
+ * in sync. It includes the entry point's {@link ApiProfile}.
  */
 export abstract class BaseClient {
     protected readonly authToken: string
@@ -22,7 +22,7 @@ export abstract class BaseClient {
     protected readonly customHeaders?: CustomHeaders
     protected readonly profile: ApiProfile
 
-    constructor(context: SyncRequestContext & { profile: ApiProfile }) {
+    constructor(context: SyncRequestContext) {
         this.authToken = context.authToken
         this.syncApiBase = context.syncApiBase
         this.apiRootBase = new URL('/', context.syncApiBase).toString()
@@ -31,12 +31,13 @@ export abstract class BaseClient {
         this.profile = context.profile
     }
 
-    protected get syncContext(): SyncRequestContext {
+    get syncContext(): SyncRequestContext {
         return {
             authToken: this.authToken,
             syncApiBase: this.syncApiBase,
             customFetch: this.customFetch,
             customHeaders: this.customHeaders,
+            profile: this.profile,
         }
     }
 }
