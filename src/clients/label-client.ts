@@ -40,7 +40,7 @@ export class LabelClient extends BaseClient {
             customHeaders: this.customHeaders,
         })
 
-        return this.profile.validateLabel(response.data)
+        return this.profile.label.validate(response.data)
     }
 
     async getLabels(args: GetLabelsArgs = {}): Promise<GetLabelsResponse> {
@@ -57,7 +57,7 @@ export class LabelClient extends BaseClient {
         })
 
         return {
-            results: this.profile.validateLabelArray(results),
+            results: this.profile.label.validateArray(results),
             nextCursor,
         }
     }
@@ -76,7 +76,7 @@ export class LabelClient extends BaseClient {
         })
 
         return {
-            results: this.profile.validateLabelArray(results),
+            results: this.profile.label.validateArray(results),
             nextCursor,
         }
     }
@@ -93,7 +93,7 @@ export class LabelClient extends BaseClient {
             requestId: requestId,
         })
 
-        return this.profile.validateLabel(response.data)
+        return this.profile.label.validate(response.data)
     }
 
     async updateLabel(id: string, args: UpdateLabelArgs, requestId?: string): Promise<Label> {
@@ -108,7 +108,7 @@ export class LabelClient extends BaseClient {
             payload: args,
             requestId: requestId,
         })
-        return this.profile.validateLabel(response.data)
+        return this.profile.label.validate(response.data)
     }
 
     async deleteLabel(id: string, requestId?: string): Promise<boolean> {

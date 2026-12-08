@@ -20,13 +20,10 @@ export * from '../index'
 export { LabelSchema }
 export type { AddLabelArgs, GetLabelsResponse, Label, UpdateLabelArgs }
 
-const labelValidators = createValidator(LabelSchema)
 const EXPERIMENTAL_API_PROFILE: ApiProfile = {
     apiVersion: 'v1.8',
     // The label methods of the TodoistApi type below return this shape.
-    validateLabel: labelValidators.validate as unknown as ApiProfile['validateLabel'],
-    validateLabelArray:
-        labelValidators.validateArray as unknown as ApiProfile['validateLabelArray'],
+    label: createValidator(LabelSchema) as unknown as ApiProfile['label'],
 }
 
 /**
