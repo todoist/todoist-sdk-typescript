@@ -2,8 +2,8 @@ import { z } from 'zod'
 
 /**
  * A task's place in one of the user's own orderings. Only the user who set it sees the row,
- * unlike a task's `orderKey`, which every collaborator on a shared project sees. Within a
- * scope, rows sort by `orderKey` compared by code unit (`<`), not with `localeCompare`.
+ * even for a task in a shared project. Within a scope, rows sort by `orderKey` compared by
+ * code unit (`<`), not with `localeCompare`.
  */
 export const UserItemOrderSchema = z.looseObject({
     itemId: z.string(),
