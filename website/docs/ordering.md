@@ -132,9 +132,9 @@ A task's place in the user's day has its own command, described in [Day Order](#
 
 A day order key is a task's place in the user's own order of tasks within a day. It works differently from the keys above:
 
-- **It belongs to one user.** The other orders are shared: everyone on a shared project sees the same order of its sections and tasks. A day order key is visible only to the user who set it.
+- **It belongs to one user.** A task's order in a shared project is the same for everyone on the project. A day order key is visible only to the user who set it.
 - **It is not a field on the task.** Each key is a row in the `user_item_orders` Sync resource, with the task's `itemId`, a `scope` of `day` and the `orderKey`. The row holds no date. A task that never had a day order key has no row.
-- **All of the user's rows share one set of keys.** Rows of tasks on other days, and of completed and deleted tasks, stay in the resource, and the server checks a new key against all of them. On a collision it stores a different key after the existing one, as in [Edge Cases](#edge-cases), which can put the task after the next task in the day. Read the rows again after a write and check the order.
+- **All of the user's rows share one set of keys.** Rows of tasks on other days, and of completed and deleted tasks, stay in the resource, and the server checks a new key against all of them. On a collision it stores a different key after the existing one (see [Edge Cases](#edge-cases)), which can put the task after the next task in the day. Read the rows again after a write and check the order.
 
 To sort the tasks of a day, read the rows with `sync` and compare the keys of the tasks:
 
@@ -156,11 +156,17 @@ tasks.sort(
 )
 ```
 
-To place a task in the day, make a key between the day order keys of the tasks around the new position, as in [Move an Item to a Position](#move-an-item-to-a-position). Pass that recipe the day order keys, not the tasks, which have no key of their own: `tasks.map((task) => ({ id: task.id, orderKey: dayOrderKeys.get(task.id) }))`. As in the recipe, when a task of the day has no key, give every task of the day a key first. Send the key with `user_item_order_update`:
+To place a task in the day, pass the day order keys to `keyForMove` from [Move an Item to a Position](#move-an-item-to-a-position), and send the new key with `user_item_order_update`. When a task of the day has no key, give every task of the day a key first.
 
 ```typescript
 import { createCommand } from '@todoist/sdk'
 
+// Move `task` to the start of the day
+const dayList = tasks.map((dayTask) => ({
+    id: dayTask.id,
+    orderKey: dayOrderKeys.get(dayTask.id),
+}))
+const newKey = keyForMove(dayList, task.id, 0)
 await api.sync({
     commands: [
         createCommand('user_item_order_update', {
