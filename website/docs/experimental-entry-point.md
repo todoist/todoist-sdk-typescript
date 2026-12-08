@@ -7,11 +7,7 @@ sidebar_position: 3
 
 `@todoist/sdk/experimental` is the SDK on the newest Todoist API version that orders by key. Todoist is moving from integer order fields to order keys: strings that sort items when compared as plain strings (fractional indexing). Each API version moves one more resource to keys and removes its integer order.
 
-:::warning
-
-The experimental entry point can change its types in any minor release of the SDK, each time it moves to a newer API version. Pin an exact SDK version when you use it. It ends at the next major release, which makes the default entry point use keys.
-
-:::
+> **Warning:** the experimental entry point can change its types in any minor release of the SDK, each time it moves to a newer API version. Pin an exact SDK version when you use it. It ends at the next major release, which makes the default entry point use keys.
 
 ## Usage
 
