@@ -16,7 +16,6 @@ const sidebars: SidebarsConfig = {
     typedocSidebar: [
         'about',
         'authorization',
-        'experimental-entry-point',
         {
             type: 'category',
             label: 'API Reference',
