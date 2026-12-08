@@ -10,8 +10,8 @@ import { DEFAULT_AUTH_TOKEN, DEFAULT_PROJECT } from '../test-utils/test-defaults
 
 const API_V1_8 = 'https://api.todoist.com/api/v1.8/'
 
-function getTarget() {
-    return new TodoistApi(DEFAULT_AUTH_TOKEN)
+function getTarget(baseUrl = 'https://api.todoist.com') {
+    return new TodoistApi(DEFAULT_AUTH_TOKEN, { baseUrl })
 }
 
 describe('experimental TodoistApi', () => {
