@@ -126,6 +126,46 @@ await api.sync({
 
 `sync` throws a `TodoistSyncError` when a command fails, for example when a key is longer than 100 characters.
 
+A task's place in the user's day has its own command, described in [Day Order](#day-order).
+
+## Day Order
+
+Besides its `orderKey`, a task can have a day order key: its place in the user's own order of tasks within a day. A day order key works differently from the other keys:
+
+- **It belongs to one user.** A task's `orderKey` is its place in its project, and everyone who shares the project sees the same key. A day order key is visible only to the user who set it, so when a collaborator reorders their day, the order of your day does not change.
+- **It is not a field on the task.** Each key is a row in the `user_item_orders` Sync resource, with the task's `itemId`, a `scope` of `day` and the `orderKey`. A task with no day order key has no row.
+- **All of the user's rows share one set of keys.** The rows of tasks on other days, and of completed and deleted tasks, stay in the resource. The server checks a new key against all of them, so a key made from the neighbors in one day can collide with a row you don't show. The server then stores another key, which can sort after the next task in the day. Read the rows again after a write and check the order.
+
+To sort the tasks of a day, read the rows with `sync` and compare the keys of the tasks:
+
+```typescript
+import { compareOrderKeys } from '@todoist/sdk'
+
+const { userItemOrders = [] } = await api.sync({ resourceTypes: ['user_item_orders'], syncToken: '*' })
+const dayOrderKeys = new Map(
+    userItemOrders.filter((row) => row.scope === 'day').map((row) => [row.itemId, row.orderKey]),
+)
+
+// `tasks` holds the tasks of one day
+tasks.sort(
+    (a, b) => compareOrderKeys(dayOrderKeys.get(a.id), dayOrderKeys.get(b.id)) || (a.id < b.id ? -1 : 1),
+)
+```
+
+To place a task in the day, make a key between the day order keys of the tasks around the new position, as in [Move an Item to a Position](#move-an-item-to-a-position), and send it with `user_item_order_update`:
+
+```typescript
+import { createCommand } from '@todoist/sdk'
+
+await api.sync({
+    commands: [createCommand('user_item_order_update', { itemId: task.id, scope: 'day', orderKey: newKey })],
+})
+```
+
+An `orderKey` of `null` clears the task's day order key. A full sync leaves out cleared rows. An incremental sync, which passes the `syncToken` of an earlier sync, returns them with `isDeleted: true` and `orderKey: null`: remove those tasks from your keys.
+
+The integer `dayOrders` resource and the `item_update_day_orders` command still work in API v1, but the API reference marks `day_orders` as deprecated in favor of `user_item_orders`.
+
 ## Recipes
 
 The helpers work on keys only. These recipes go from a position in a list to a key.
