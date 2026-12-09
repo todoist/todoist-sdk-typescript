@@ -4,7 +4,7 @@ import { getLastRequest, mockApiResponse } from '../test-utils/msw-setup'
 import { DEFAULT_AUTH_TOKEN, DEFAULT_LABEL } from '../test-utils/test-defaults'
 
 const BASE_URL = 'https://custom.todoist.com'
-const API_V1_9 = `${BASE_URL}/api/v1.9/`
+const API_V1_11 = `${BASE_URL}/api/v1.11/`
 
 const { order: _order, ...LABEL_FIELDS } = DEFAULT_LABEL
 const RAW_LABEL = { ...LABEL_FIELDS, order_key: 'a1V' }
@@ -16,8 +16,11 @@ function getTarget() {
 
 describe('experimental TodoistApi label endpoints', () => {
     describe('getLabel', () => {
-        test('requests API v1.9 and returns the label with its order key', async () => {
-            mockApiResponse({ endpoint: `${API_V1_9}${ENDPOINT_REST_LABELS}/123`, data: RAW_LABEL })
+        test('requests API v1.11 and returns the label with its order key', async () => {
+            mockApiResponse({
+                endpoint: `${API_V1_11}${ENDPOINT_REST_LABELS}/123`,
+                data: RAW_LABEL,
+            })
 
             const label = await getTarget().getLabel('123')
 
@@ -26,7 +29,7 @@ describe('experimental TodoistApi label endpoints', () => {
 
         test('returns a label with a null order key', async () => {
             mockApiResponse({
-                endpoint: `${API_V1_9}${ENDPOINT_REST_LABELS}/123`,
+                endpoint: `${API_V1_11}${ENDPOINT_REST_LABELS}/123`,
                 data: { ...RAW_LABEL, order_key: null },
             })
 
@@ -38,7 +41,7 @@ describe('experimental TodoistApi label endpoints', () => {
         test('rejects a label without an order key', async () => {
             const { order_key: _orderKey, ...labelWithoutKey } = RAW_LABEL
             mockApiResponse({
-                endpoint: `${API_V1_9}${ENDPOINT_REST_LABELS}/123`,
+                endpoint: `${API_V1_11}${ENDPOINT_REST_LABELS}/123`,
                 data: { ...labelWithoutKey, order: 1 },
             })
 
@@ -47,9 +50,9 @@ describe('experimental TodoistApi label endpoints', () => {
     })
 
     describe('getLabels', () => {
-        test('requests API v1.9 and returns labels with order keys', async () => {
+        test('requests API v1.11 and returns labels with order keys', async () => {
             mockApiResponse({
-                endpoint: `${API_V1_9}${ENDPOINT_REST_LABELS}`,
+                endpoint: `${API_V1_11}${ENDPOINT_REST_LABELS}`,
                 data: { results: [RAW_LABEL], next_cursor: null },
             })
 
@@ -60,7 +63,7 @@ describe('experimental TodoistApi label endpoints', () => {
 
         test('returns labels with a null order key', async () => {
             mockApiResponse({
-                endpoint: `${API_V1_9}${ENDPOINT_REST_LABELS}`,
+                endpoint: `${API_V1_11}${ENDPOINT_REST_LABELS}`,
                 data: { results: [{ ...RAW_LABEL, order_key: null }], next_cursor: null },
             })
 
@@ -71,9 +74,9 @@ describe('experimental TodoistApi label endpoints', () => {
     })
 
     describe('searchLabels', () => {
-        test('requests API v1.9 and returns labels with order keys', async () => {
+        test('requests API v1.11 and returns labels with order keys', async () => {
             mockApiResponse({
-                endpoint: `${API_V1_9}${ENDPOINT_REST_LABELS_SEARCH}`,
+                endpoint: `${API_V1_11}${ENDPOINT_REST_LABELS_SEARCH}`,
                 data: { results: [RAW_LABEL], next_cursor: null },
             })
 
@@ -86,7 +89,7 @@ describe('experimental TodoistApi label endpoints', () => {
     describe('addLabel', () => {
         test('sends the order key', async () => {
             mockApiResponse({
-                endpoint: `${API_V1_9}${ENDPOINT_REST_LABELS}`,
+                endpoint: `${API_V1_11}${ENDPOINT_REST_LABELS}`,
                 data: RAW_LABEL,
                 options: { method: 'POST' },
             })
@@ -101,7 +104,7 @@ describe('experimental TodoistApi label endpoints', () => {
     describe('updateLabel', () => {
         test('sends the order key', async () => {
             mockApiResponse({
-                endpoint: `${API_V1_9}${ENDPOINT_REST_LABELS}/123`,
+                endpoint: `${API_V1_11}${ENDPOINT_REST_LABELS}/123`,
                 data: RAW_LABEL,
                 options: { method: 'POST' },
             })
