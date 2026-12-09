@@ -1,3 +1,9 @@
+## [24.3.0](https://github.com/todoist/todoist-sdk-typescript/compare/v24.2.2...v24.3.0) (2026-12-09)
+
+### Features
+
+* **templates:** Delete saved templates ([#774](https://github.com/todoist/todoist-sdk-typescript/issues/774)) ([8f175f1](https://github.com/todoist/todoist-sdk-typescript/commit/8f175f135239752a6583bdc63f0e6d4677e9bc4e))
+
 ## [24.2.2](https://github.com/todoist/todoist-sdk-typescript/compare/v24.2.1...v24.2.2) (2026-12-04)
 
 ### Bug Fixes
