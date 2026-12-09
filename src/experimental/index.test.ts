@@ -4,7 +4,7 @@ import { mockApiResponse } from '../test-utils/msw-setup'
 import { DEFAULT_AUTH_TOKEN, DEFAULT_PROJECT } from '../test-utils/test-defaults'
 
 const BASE_URL = 'https://custom.todoist.com'
-const API_V1_9 = `${BASE_URL}/api/v1.9/`
+const API_V1_11 = `${BASE_URL}/api/v1.11/`
 
 function getTarget() {
     return new TodoistApi(DEFAULT_AUTH_TOKEN, { baseUrl: BASE_URL })
@@ -21,9 +21,9 @@ describe('experimental TodoistApi', () => {
     })
 
     describe('getProject', () => {
-        test('requests API v1.9 and returns the default project shape', async () => {
+        test('requests API v1.11 and returns the default project shape', async () => {
             mockApiResponse({
-                endpoint: `${API_V1_9}${ENDPOINT_REST_PROJECTS}/123`,
+                endpoint: `${API_V1_11}${ENDPOINT_REST_PROJECTS}/123`,
                 data: DEFAULT_PROJECT,
             })
 
@@ -34,9 +34,9 @@ describe('experimental TodoistApi', () => {
     })
 
     describe('previewProjectAsTemplate', () => {
-        test('requests API v1.9 instead of the v1.6 template routes', async () => {
+        test('requests API v1.11 instead of the v1.6 template routes', async () => {
             mockApiResponse({
-                endpoint: `${API_V1_9}${ENDPOINT_REST_TEMPLATES_PREVIEW}`,
+                endpoint: `${API_V1_11}${ENDPOINT_REST_TEMPLATES_PREVIEW}`,
                 data: {
                     template_type: 'project',
                     workspace_id: null,

@@ -12,7 +12,7 @@ import {
 } from '../test-utils/test-defaults'
 
 const BASE_URL = 'https://custom.todoist.com'
-const API_V1_9 = `${BASE_URL}/api/v1.9/`
+const API_V1_11 = `${BASE_URL}/api/v1.11/`
 
 const { defaultOrder: _defaultOrder, childOrder: _childOrder, ...FOLDER_FIELDS } = DEFAULT_FOLDER
 const RAW_FOLDER = { ...FOLDER_FIELDS, default_order_key: 'a1V' }
@@ -24,9 +24,9 @@ function getTarget() {
 
 describe('experimental TodoistApi folder endpoints', () => {
     describe('getFolder', () => {
-        test('requests API v1.9 and returns the folder with its order key', async () => {
+        test('requests API v1.11 and returns the folder with its order key', async () => {
             mockApiResponse({
-                endpoint: `${API_V1_9}${ENDPOINT_REST_FOLDERS}/789`,
+                endpoint: `${API_V1_11}${ENDPOINT_REST_FOLDERS}/789`,
                 data: RAW_FOLDER,
             })
 
@@ -37,7 +37,7 @@ describe('experimental TodoistApi folder endpoints', () => {
 
         test('rejects a folder without an order key', async () => {
             mockApiResponse({
-                endpoint: `${API_V1_9}${ENDPOINT_REST_FOLDERS}/789`,
+                endpoint: `${API_V1_11}${ENDPOINT_REST_FOLDERS}/789`,
                 data: DEFAULT_FOLDER,
             })
 
@@ -46,9 +46,9 @@ describe('experimental TodoistApi folder endpoints', () => {
     })
 
     describe('getFolders', () => {
-        test('requests API v1.9 and returns folders with order keys or null', async () => {
+        test('requests API v1.11 and returns folders with order keys or null', async () => {
             mockApiResponse({
-                endpoint: `${API_V1_9}${ENDPOINT_REST_FOLDERS}`,
+                endpoint: `${API_V1_11}${ENDPOINT_REST_FOLDERS}`,
                 data: {
                     results: [RAW_FOLDER, { ...RAW_FOLDER, default_order_key: null }],
                     next_cursor: null,
@@ -64,7 +64,7 @@ describe('experimental TodoistApi folder endpoints', () => {
     describe('addFolder', () => {
         test('sends the order key', async () => {
             mockApiResponse({
-                endpoint: `${API_V1_9}${ENDPOINT_REST_FOLDERS}`,
+                endpoint: `${API_V1_11}${ENDPOINT_REST_FOLDERS}`,
                 data: RAW_FOLDER,
                 options: { method: 'POST' },
             })
@@ -87,7 +87,7 @@ describe('experimental TodoistApi folder endpoints', () => {
     describe('updateFolder', () => {
         test('sends the order key', async () => {
             mockApiResponse({
-                endpoint: `${API_V1_9}${ENDPOINT_REST_FOLDERS}/789`,
+                endpoint: `${API_V1_11}${ENDPOINT_REST_FOLDERS}/789`,
                 data: RAW_FOLDER,
                 options: { method: 'POST' },
             })
@@ -101,7 +101,7 @@ describe('experimental TodoistApi folder endpoints', () => {
     describe('joinProject', () => {
         test('returns the folder with its order key', async () => {
             mockApiResponse({
-                endpoint: `${API_V1_9}${ENDPOINT_REST_PROJECTS}/123/${ENDPOINT_REST_PROJECT_JOIN}`,
+                endpoint: `${API_V1_11}${ENDPOINT_REST_PROJECTS}/123/${ENDPOINT_REST_PROJECT_JOIN}`,
                 data: {
                     project: DEFAULT_WORKSPACE_PROJECT,
                     tasks: [],
