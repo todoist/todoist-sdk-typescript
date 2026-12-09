@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { ApiProfile } from '../clients/api-profile'
 import type {
+    FolderAddArgs as DefaultFolderAddArgs,
     LabelAddArgs as DefaultLabelAddArgs,
     LabelUpdateArgs as DefaultLabelUpdateArgs,
     SyncCommandsMap as DefaultSyncCommandsMap,
@@ -10,9 +11,10 @@ import { SyncLabelSchema as DefaultSyncLabelSchema } from '../types/sync/resourc
 import { SyncResponseSchema as DefaultSyncResponseSchema } from '../types/sync/response'
 import { createCommand as defaultCreateCommand } from '../utils/sync-helpers'
 import { createValidator } from '../utils/validators'
+import { FolderSchema } from './folders'
 import { LabelSchema } from './labels'
 
-/** A label returned by the Sync API v1.8: ordered by `orderKey`, like {@link LabelSchema}. */
+/** A label returned by the Sync API: ordered by `orderKey`, like {@link LabelSchema}. */
 export const SyncLabelSchema = DefaultSyncLabelSchema.omit({ order: true }).extend({
     orderKey: LabelSchema.shape.orderKey,
 })
@@ -21,6 +23,7 @@ export type SyncLabel = z.infer<typeof SyncLabelSchema>
 
 export const SyncResponseSchema = DefaultSyncResponseSchema.extend({
     labels: z.array(SyncLabelSchema).optional(),
+    folders: z.array(FolderSchema).optional(),
 })
 export type SyncResponse = z.infer<typeof SyncResponseSchema>
 
@@ -30,14 +33,23 @@ export type LabelAddArgs = Omit<DefaultLabelAddArgs, 'itemOrder'> & { orderKey?:
 /** Arguments for the `label_update` command. `orderKey` moves it. */
 export type LabelUpdateArgs = Omit<DefaultLabelUpdateArgs, 'itemOrder'> & { orderKey?: string }
 
+/** Arguments for the `folder_add` command. `defaultOrderKey` sets its position. */
+export type FolderAddArgs = Omit<DefaultFolderAddArgs, 'childOrder' | 'defaultOrder'>
+
 /**
  * Maps each Sync API command type string to its corresponding argument type.
- * API v1.8 has no `label_update_orders`: set `orderKey` via `label_update` instead.
+ * API v1.9 has no `label_update_orders` and no `workspace_set_default_project_ordering`: set
+ * `orderKey` via `label_update` and `defaultOrderKey` via `folder_update` and `project_update`.
  */
 export type SyncCommandsMap = Omit<
     DefaultSyncCommandsMap,
-    'label_add' | 'label_update' | 'label_update_orders'
+    | 'folder_add'
+    | 'label_add'
+    | 'label_update'
+    | 'label_update_orders'
+    | 'workspace_set_default_project_ordering'
 > & {
+    folder_add: FolderAddArgs
     label_add: LabelAddArgs
     label_update: LabelUpdateArgs
 }
@@ -61,7 +73,7 @@ export type SyncCommand<Type extends SyncCommandType | string = string> = {
 /**
  * Creates a strongly-typed Sync API command with an auto-generated UUID.
  * Use this one, not the `createCommand` from `@todoist/sdk`: `sync()` accepts any command,
- * so only this one checks the label commands that API v1.8 takes.
+ * so only this one checks the label and folder commands that API v1.9 takes.
  *
  * @param type - The command type (e.g. `'item_add'`, `'label_update'`).
  * @param args - The command arguments, constrained by the command type.
@@ -79,7 +91,7 @@ export const syncProfile: Pick<ApiProfile, 'syncResponse'> = {
     syncResponse: createValidator(SyncResponseSchema) as unknown as ApiProfile['syncResponse'],
 }
 
-/** The `TodoistApi` Sync method, with the key-ordered label shapes. */
+/** The `TodoistApi` Sync method, with the key-ordered label and folder shapes. */
 export type SyncMethods = {
     /**
      * Executes a raw Sync API request.

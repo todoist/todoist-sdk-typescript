@@ -1,8 +1,11 @@
 import { API_VERSION } from '../consts/endpoints'
 import type { Label } from '../types/labels/types'
+import type { Folder } from '../types/sync/resources/folders'
 import type { SyncResponse } from '../types/sync/response'
 import {
     parseSyncResponse,
+    validateFolder,
+    validateFolderArray,
     validateLabel,
     validateLabelArray,
     type createValidator,
@@ -15,12 +18,14 @@ import {
  */
 export type ApiProfile = {
     apiVersion: string
+    folder: ReturnType<typeof createValidator<Folder>>
     label: ReturnType<typeof createValidator<Label>>
     syncResponse: { validate: (raw: Record<string, unknown>) => SyncResponse }
 }
 
 export const DEFAULT_API_PROFILE: ApiProfile = {
     apiVersion: API_VERSION,
+    folder: { validate: validateFolder, validateArray: validateFolderArray },
     label: { validate: validateLabel, validateArray: validateLabelArray },
     syncResponse: { validate: parseSyncResponse },
 }

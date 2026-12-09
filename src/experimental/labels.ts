@@ -10,7 +10,7 @@ import type {
 import { LabelSchema as DefaultLabelSchema } from '../types/labels/types'
 import { createValidator } from '../utils/validators'
 
-/** A label from API v1.8: ordered by `orderKey`, with no integer `order`. */
+/** A label, ordered by `orderKey`, with no integer `order`. */
 export const LabelSchema = DefaultLabelSchema.omit({ order: true }).extend({
     orderKey: z.string().nullable(),
 })
