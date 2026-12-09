@@ -19,24 +19,28 @@ const { defaultOrder: _defaultOrder, childOrder: _childOrder, ...FOLDER_FIELDS }
 const RAW_FOLDER = { ...FOLDER_FIELDS, default_order_key: 'a1V' }
 const FOLDER = { ...FOLDER_FIELDS, defaultOrderKey: 'a1V' }
 
-const RAW_FILTER = {
+const FILTER_FIELDS = {
     id: '1',
     name: 'Work',
     query: '#Work',
     color: 'charcoal',
-    is_deleted: false,
-    is_favorite: false,
-    is_frozen: false,
-    order_key: 'a1V',
+    isDeleted: false,
+    isFavorite: false,
+    isFrozen: false,
 }
-const RAW_WORKSPACE_FILTER = {
-    ...RAW_FILTER,
-    workspace_id: '2',
-    creator_uid: '3',
-    updater_uid: '3',
-    created_at: '2026-12-09T00:00:00Z',
-    updated_at: '2026-12-09T00:00:00Z',
+const RAW_FILTER = { ...FILTER_FIELDS, order_key: 'a1V' }
+const FILTER = { ...FILTER_FIELDS, orderKey: 'a1V' }
+
+const WORKSPACE_FILTER_FIELDS = {
+    ...FILTER_FIELDS,
+    workspaceId: '2',
+    creatorUid: '3',
+    updaterUid: '3',
+    createdAt: new Date('2026-12-09T00:00:00Z'),
+    updatedAt: new Date('2026-12-09T00:00:00Z'),
 }
+const RAW_WORKSPACE_FILTER = { ...WORKSPACE_FILTER_FIELDS, order_key: 'a1V' }
+const WORKSPACE_FILTER = { ...WORKSPACE_FILTER_FIELDS, orderKey: 'a1V' }
 
 function getTarget() {
     return new TodoistApi(DEFAULT_AUTH_TOKEN, { baseUrl: BASE_URL })
@@ -105,10 +109,10 @@ describe('experimental TodoistApi sync endpoint', () => {
             mockApiResponse({
                 endpoint: `${API_V1_11}${ENDPOINT_SYNC}`,
                 data: {
-                    filters: [RAW_FILTER, { ...RAW_FILTER, order_key: null, is_deleted: true }],
+                    filters: [RAW_FILTER, { ...RAW_FILTER, order_key: null, isDeleted: true }],
                     workspace_filters: [
                         RAW_WORKSPACE_FILTER,
-                        { ...RAW_WORKSPACE_FILTER, order_key: null, is_deleted: true },
+                        { ...RAW_WORKSPACE_FILTER, order_key: null, isDeleted: true },
                     ],
                 },
                 options: { method: 'POST' },
@@ -118,10 +122,13 @@ describe('experimental TodoistApi sync endpoint', () => {
                 resourceTypes: ['filters', 'workspace_filters'],
             })
 
-            expect(response.filters?.map((filter) => filter.orderKey)).toEqual(['a1V', null])
-            expect(response.workspaceFilters?.map((filter) => filter.orderKey)).toEqual([
-                'a1V',
-                null,
+            expect(response.filters).toEqual([
+                FILTER,
+                { ...FILTER, orderKey: null, isDeleted: true },
+            ])
+            expect(response.workspaceFilters).toEqual([
+                WORKSPACE_FILTER,
+                { ...WORKSPACE_FILTER, orderKey: null, isDeleted: true },
             ])
         })
 
