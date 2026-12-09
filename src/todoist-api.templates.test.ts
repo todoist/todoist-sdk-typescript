@@ -616,10 +616,21 @@ describe('TodoistApi template endpoints', () => {
             expect(result).toBe(true)
         })
 
-        test('rejects an empty template ID before making a request', async () => {
+        test.each([
+            ['an empty', ''],
+            ['a temporary', 'tmp-template'],
+        ])('rejects %s template ID before making a request', async (_, templateId) => {
+            let called = false
+            server.use(
+                http.delete(`${getTemplatesBaseUri()}templates/*`, () => {
+                    called = true
+                    return HttpResponse.json({ status: 'ok' })
+                }),
+            )
             const api = getTarget()
 
-            await expect(api.deleteTemplate('')).rejects.toThrow()
+            await expect(api.deleteTemplate(templateId)).rejects.toThrow()
+            expect(called).toBe(false)
         })
     })
 
