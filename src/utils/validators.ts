@@ -80,7 +80,7 @@ import {
     SuggestionSchema,
 } from '../types/sync/resources'
 
-function createValidator<T>(schema: ZodType<T>) {
+export function createValidator<T>(schema: ZodType<T>) {
     return {
         validate: (input: unknown): T => schema.parse(input),
         validateArray: (input: unknown): T[] => z.array(schema).parse(input),

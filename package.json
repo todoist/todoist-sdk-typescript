@@ -8,10 +8,21 @@
     "license": "MIT",
     "type": "module",
     "types": "dist/types/index.d.ts",
+    "typesVersions": {
+        "*": {
+            "experimental": [
+                "dist/types/experimental/index.d.ts"
+            ]
+        }
+    },
     "exports": {
         ".": {
             "types": "./dist/types/index.d.ts",
             "default": "./dist/esm/index.js"
+        },
+        "./experimental": {
+            "types": "./dist/types/experimental/index.d.ts",
+            "default": "./dist/esm/experimental/index.js"
         }
     },
     "publishConfig": {
