@@ -81,7 +81,7 @@ describe('TodoistApi activity endpoints', () => {
             expect(result.nextCursor).toBeNull()
         })
 
-        test('requests API v1.12, which keeps 128-bit activity IDs exact as strings', async () => {
+        test('requests API v1.12 with objectId and its type, and keeps a 37-digit ID exact', async () => {
             const activityId = '1234567890123456789012345678901234567'
             let requestedUrl: URL | undefined
             server.use(
@@ -106,15 +106,18 @@ describe('TodoistApi activity endpoints', () => {
         })
 
         test('keeps a custom base URL host when requesting API v1.12', async () => {
+            let requestedUrl: URL | undefined
             server.use(
-                http.get('https://staging.example.com/api/v1.12/activities', () =>
-                    HttpResponse.json({ results: [], nextCursor: null }),
-                ),
+                http.get('https://staging.example.com/api/v1.12/activities', ({ request }) => {
+                    requestedUrl = new URL(request.url)
+                    return HttpResponse.json({ results: [], nextCursor: null })
+                }),
             )
 
-            const result = await getTarget('https://staging.example.com').getActivityLogs()
+            await getTarget('https://staging.example.com').getActivityLogs()
 
-            expect(result.results).toEqual([])
+            expect(requestedUrl?.origin).toBe('https://staging.example.com')
+            expect(requestedUrl?.pathname).toBe('/api/v1.12/activities')
         })
 
         test('handles pagination with cursor and limit', async () => {
