@@ -82,7 +82,7 @@ describe('TodoistApi activity endpoints', () => {
         })
 
         test('requests API v1.12, which keeps 128-bit activity IDs exact as strings', async () => {
-            const activityId = '2172300476398411694883580382587774096'
+            const activityId = '1234567890123456789012345678901234567'
             let requestedUrl: URL | undefined
             server.use(
                 http.get('https://api.todoist.com/api/v1.12/activities', ({ request }) => {
@@ -94,9 +94,14 @@ describe('TodoistApi activity endpoints', () => {
                 }),
             )
 
-            const result = await getTarget().getActivityLogs({ limit: 1 })
+            // v1.12 rejects objectId unless its type is the only one in objectEventTypes.
+            const result = await getTarget().getActivityLogs({
+                objectId: '123456',
+                objectEventTypes: 'task:',
+            })
 
-            expect(requestedUrl?.searchParams.get('limit')).toBe('1')
+            expect(requestedUrl?.searchParams.get('object_id')).toBe('123456')
+            expect(requestedUrl?.searchParams.get('object_event_types')).toBe('["item:"]')
             expect(result.results[0].id).toBe(activityId)
         })
 
