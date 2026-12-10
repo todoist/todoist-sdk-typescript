@@ -1,4 +1,4 @@
-import { ENDPOINT_REST_ACTIVITIES } from '../consts/endpoints'
+import { ENDPOINT_REST_ACTIVITIES, getActivitiesBaseUri } from '../consts/endpoints'
 import { request } from '../transport/http-client'
 import type { GetActivityLogsArgs, GetActivityLogsResponse } from '../types/activity'
 import {
@@ -55,7 +55,7 @@ export class ActivityClient extends BaseClient {
             data: { results, nextCursor },
         } = await request<GetActivityLogsResponse>({
             httpMethod: 'GET',
-            baseUri: this.syncApiBase,
+            baseUri: getActivitiesBaseUri(this.syncApiBase),
             relativePath: ENDPOINT_REST_ACTIVITIES,
             apiToken: this.authToken,
             customFetch: this.customFetch,

@@ -1,5 +1,5 @@
 import { TodoistApi, type ActivityEvent, type ActivityObjectEventType } from '.'
-import { getSyncBaseUri, ENDPOINT_REST_ACTIVITIES } from './consts/endpoints'
+import { getActivitiesBaseUri, ENDPOINT_REST_ACTIVITIES } from './consts/endpoints'
 import { server, http, HttpResponse } from './test-utils/msw-setup'
 import { DEFAULT_AUTH_TOKEN } from './test-utils/test-defaults'
 
@@ -61,7 +61,7 @@ describe('TodoistApi activity endpoints', () => {
     describe('getActivityLogs', () => {
         test('returns activity events from response', async () => {
             server.use(
-                http.get(`${getSyncBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, () => {
+                http.get(`${getActivitiesBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, () => {
                     return HttpResponse.json(
                         {
                             results: DEFAULT_ACTIVITY_RESPONSE,
@@ -81,9 +81,40 @@ describe('TodoistApi activity endpoints', () => {
             expect(result.nextCursor).toBeNull()
         })
 
+        test('requests API v1.12, which keeps 128-bit activity IDs exact as strings', async () => {
+            const activityId = '2172300476398411694883580382587774096'
+            let requestedUrl: URL | undefined
+            server.use(
+                http.get('https://api.todoist.com/api/v1.12/activities', ({ request }) => {
+                    requestedUrl = new URL(request.url)
+                    return HttpResponse.json({
+                        results: [{ ...DEFAULT_ACTIVITY_RESPONSE[0], id: activityId }],
+                        nextCursor: null,
+                    })
+                }),
+            )
+
+            const result = await getTarget().getActivityLogs({ limit: 1 })
+
+            expect(requestedUrl?.searchParams.get('limit')).toBe('1')
+            expect(result.results[0].id).toBe(activityId)
+        })
+
+        test('keeps a custom base URL host when requesting API v1.12', async () => {
+            server.use(
+                http.get('https://staging.example.com/api/v1.12/activities', () =>
+                    HttpResponse.json({ results: [], nextCursor: null }),
+                ),
+            )
+
+            const result = await getTarget('https://staging.example.com').getActivityLogs()
+
+            expect(result.results).toEqual([])
+        })
+
         test('handles pagination with cursor and limit', async () => {
             server.use(
-                http.get(`${getSyncBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, () => {
+                http.get(`${getActivitiesBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, () => {
                     return HttpResponse.json(
                         {
                             results: DEFAULT_ACTIVITY_RESPONSE,
@@ -105,7 +136,7 @@ describe('TodoistApi activity endpoints', () => {
 
         test('handles unknown event types and fields without crashing', async () => {
             server.use(
-                http.get(`${getSyncBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, () => {
+                http.get(`${getActivitiesBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, () => {
                     return HttpResponse.json(
                         {
                             results: ACTIVITY_WITH_UNKNOWN_FIELDS,
@@ -145,13 +176,16 @@ describe('TodoistApi activity endpoints', () => {
             async ({ args }) => {
                 let capturedUrl: URL | null = null
                 server.use(
-                    http.get(`${getSyncBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, ({ request }) => {
-                        capturedUrl = new URL(request.url)
-                        return HttpResponse.json(
-                            { results: DEFAULT_ACTIVITY_RESPONSE, nextCursor: null },
-                            { status: 200 },
-                        )
-                    }),
+                    http.get(
+                        `${getActivitiesBaseUri()}${ENDPOINT_REST_ACTIVITIES}`,
+                        ({ request }) => {
+                            capturedUrl = new URL(request.url)
+                            return HttpResponse.json(
+                                { results: DEFAULT_ACTIVITY_RESPONSE, nextCursor: null },
+                                { status: 200 },
+                            )
+                        },
+                    ),
                 )
 
                 await getTarget().getActivityLogs(args)
@@ -165,7 +199,7 @@ describe('TodoistApi activity endpoints', () => {
         test('no date params results in no date_from or date_to in URL', async () => {
             let capturedUrl: URL | null = null
             server.use(
-                http.get(`${getSyncBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, ({ request }) => {
+                http.get(`${getActivitiesBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, ({ request }) => {
                     capturedUrl = new URL(request.url)
                     return HttpResponse.json(
                         {
@@ -187,7 +221,7 @@ describe('TodoistApi activity endpoints', () => {
 
         test('converts Date objects with correct timezone handling (dateFrom)', async () => {
             server.use(
-                http.get(`${getSyncBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, () => {
+                http.get(`${getActivitiesBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, () => {
                     return HttpResponse.json(
                         {
                             results: DEFAULT_ACTIVITY_RESPONSE,
@@ -210,7 +244,7 @@ describe('TodoistApi activity endpoints', () => {
 
         test('converts legacy "item" to modern "task" in response', async () => {
             server.use(
-                http.get(`${getSyncBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, () => {
+                http.get(`${getActivitiesBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, () => {
                     return HttpResponse.json(
                         {
                             results: [
@@ -241,7 +275,7 @@ describe('TodoistApi activity endpoints', () => {
 
         test('converts legacy "note" to modern "comment" in response', async () => {
             server.use(
-                http.get(`${getSyncBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, () => {
+                http.get(`${getActivitiesBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, () => {
                     return HttpResponse.json(
                         {
                             results: [
@@ -272,7 +306,7 @@ describe('TodoistApi activity endpoints', () => {
 
         test('leaves project objectType unchanged in response', async () => {
             server.use(
-                http.get(`${getSyncBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, () => {
+                http.get(`${getActivitiesBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, () => {
                     return HttpResponse.json(
                         {
                             results: [
@@ -304,13 +338,16 @@ describe('TodoistApi activity endpoints', () => {
         describe('objectEventTypes parameter', () => {
             function setupActivityHandler(onRequest?: (url: URL) => void) {
                 server.use(
-                    http.get(`${getSyncBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, ({ request }) => {
-                        if (onRequest) onRequest(new URL(request.url))
-                        return HttpResponse.json(
-                            { results: DEFAULT_ACTIVITY_RESPONSE, nextCursor: null },
-                            { status: 200 },
-                        )
-                    }),
+                    http.get(
+                        `${getActivitiesBaseUri()}${ENDPOINT_REST_ACTIVITIES}`,
+                        ({ request }) => {
+                            if (onRequest) onRequest(new URL(request.url))
+                            return HttpResponse.json(
+                                { results: DEFAULT_ACTIVITY_RESPONSE, nextCursor: null },
+                                { status: 200 },
+                            )
+                        },
+                    ),
                 )
             }
 
