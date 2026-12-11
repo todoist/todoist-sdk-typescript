@@ -1,3 +1,9 @@
+## [24.4.0](https://github.com/todoist/todoist-sdk-typescript/compare/v24.3.0...v24.4.0) (2026-12-11)
+
+### Features
+
+* add toIntlTimeZone and sort tasks in Todoist's fixed-offset time zones ([#829](https://github.com/todoist/todoist-sdk-typescript/issues/829)) ([f4c38a9](https://github.com/todoist/todoist-sdk-typescript/commit/f4c38a9d840f262b557a89ed61b01e5159608d36))
+
 ## [24.3.0](https://github.com/todoist/todoist-sdk-typescript/compare/v24.2.2...v24.3.0) (2026-12-09)
 
 ### Features
