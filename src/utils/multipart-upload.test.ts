@@ -20,13 +20,7 @@ describe('uploadMultipartFile', () => {
         server.use(
             http.post(`${baseUrl}${endpoint}`, async ({ request }) => {
                 // Capture request but don't try to parse FormData as JSON
-                let body: unknown = undefined
-                try {
-                    body = await request.formData()
-                } catch {
-                    // FormData parsing might fail in test environment
-                }
-                captureRequest({ request, body })
+                await captureRequest(request)
                 return HttpResponse.json(mockResponseData, { status: 200 })
             }),
         )

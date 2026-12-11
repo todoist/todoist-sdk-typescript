@@ -35,8 +35,8 @@ Reviewers, Doistbot included, apply these to every change:
 ## Commands
 
 ```bash
-npm run build             # compile src/ to dist/ (tsconfig.esm.json), then fix the import paths
-npm run type-check        # tsc --noEmit for what the build compiles, and for the agent tooling
+npm run build             # compile src/ to dist/ (tsconfig.build.json), then fix the import paths
+npm run type-check        # tsc --noEmit for src/ outside the test files, and for the agent tooling
 npm run check             # oxlint + oxfmt --check
 npm run check:fix         # oxlint --fix + oxfmt
 npm test                  # vitest run
