@@ -1,9 +1,11 @@
-import { mergeHeaders, resolveCustomHeaders } from '@todoist/sdk-core'
-import { v4 as uuidv4 } from 'uuid'
-import { fetchWithRetry } from '../transport/fetch-with-retry'
-import { toTodoistRequestError } from '../transport/http-client'
-import type { HttpResponse, CustomFetch, CustomHeaders } from '../types/http'
-import { camelCaseKeys } from './case-conversion'
+import { createMultipartBody, toFilePart, type UploadFile } from '@todoist/sdk-core'
+import { request } from '../transport/http-client'
+import { TodoistArgumentError } from '../types/errors'
+import type { CustomFetch, CustomHeaders } from '../types/http'
+import { withTodoistArgumentError } from './request-helpers'
+
+/** sdk-core's own wording for bytes without a name, used for a stream too. */
+const STREAM_FILE_NAME_REQUIRED = 'fileName is required when uploading bytes or a stream'
 
 type UploadMultipartFileArgs = {
     baseUrl: string
@@ -19,109 +21,26 @@ type UploadMultipartFileArgs = {
 }
 
 /**
- * Helper function to determine content-type from filename extension.
- * @param fileName - The filename to analyze
- * @returns The appropriate MIME type
- */
-function getContentTypeFromFileName(fileName: string): string {
-    const extension = fileName.toLowerCase().split('.').pop()
-    switch (extension) {
-        case 'png':
-            return 'image/png'
-        case 'jpg':
-        case 'jpeg':
-            return 'image/jpeg'
-        case 'gif':
-            return 'image/gif'
-        case 'webp':
-            return 'image/webp'
-        case 'svg':
-            return 'image/svg+xml'
-        default:
-            return 'application/octet-stream'
-    }
-}
-
-/**
- * Escapes a value for use inside a quoted `Content-Disposition` parameter,
- * where a raw quote would end the value early and a raw CR or LF would end the
- * header. Note that a lone CR needs escaping too, not just CRLF pairs.
+ * Wraps a Node readable stream as a web `ReadableStream`, which sdk-core's
+ * multipart body takes. The file is never buffered, so the request is sent
+ * with `Transfer-Encoding: chunked`.
  *
- * This is the same escaping the platform's own `FormData` encoder applies, so
- * servers see exactly what they would from any browser or from undici.
+ * Driven by hand rather than with `ReadableStream.from`, which is absent from
+ * this project's DOM lib types and is still missing in some browsers, or
+ * `Readable.toWeb`, which would drag a Node-only import into a module that
+ * browsers also load.
  */
-function escapeDispositionValue(value: string): string {
-    return value.replace(/"/g, '%22').replace(/\r/g, '%0D').replace(/\n/g, '%0A')
-}
-
-type MultipartParts = {
-    boundary: string
-    /** Everything before the file content. */
-    head: string
-    /** Everything after the file content, including the additional fields. */
-    tail: string
-}
-
-/**
- * Lays out a `multipart/form-data` payload around a single file part, as the
- * text that goes before and after the file content. Keeping the file content
- * out of it lets the same layout serve both a `Blob` body and a streamed one.
- */
-function layOutMultipart(args: {
-    fileName: string
-    fileContentType: string
-    additionalFields: Record<string, string | number | boolean>
-}): MultipartParts {
-    const { fileName, fileContentType, additionalFields } = args
-    const boundary = `----todoist-sdk-${uuidv4()}`
-
-    const head =
-        `--${boundary}\r\n` +
-        `Content-Disposition: form-data; name="file"; filename="${escapeDispositionValue(fileName)}"\r\n` +
-        `Content-Type: ${fileContentType}\r\n\r\n`
-
-    let tail = '\r\n'
-    for (const [key, value] of Object.entries(additionalFields)) {
-        if (value !== undefined && value !== null) {
-            tail +=
-                `--${boundary}\r\n` +
-                `Content-Disposition: form-data; name="${escapeDispositionValue(key)}"\r\n\r\n` +
-                `${value.toString()}\r\n`
-        }
-    }
-    tail += `--${boundary}--\r\n`
-
-    return { boundary, head, tail }
-}
-
-/**
- * Wraps a Node readable stream as a `multipart/form-data` request body.
- *
- * The result is a web `ReadableStream`, which both the runtime's `fetch` and
- * undici's own accept — unlike a Node stream or a `FormData`, either of which
- * only works with one particular client. The file is never buffered, so the
- * request is sent with `Transfer-Encoding: chunked`.
- */
-function streamMultipartBody(
-    file: NodeJS.ReadableStream,
-    parts: MultipartParts,
-): ReadableStream<Uint8Array> {
+function toWebStream(file: NodeJS.ReadableStream): ReadableStream<Uint8Array> {
     const encoder = new TextEncoder()
 
     async function* chunks(): AsyncGenerator<Uint8Array> {
-        yield encoder.encode(parts.head)
         for await (const chunk of file) {
             yield typeof chunk === 'string' ? encoder.encode(chunk) : new Uint8Array(chunk)
         }
-        yield encoder.encode(parts.tail)
     }
 
     const iterator = chunks()
 
-    // Driven by hand rather than with `ReadableStream.from`, which is absent
-    // from this project's DOM lib types and is still missing in some browsers,
-    // or `Readable.toWeb`, which would drag a Node-only import into a module
-    // that browsers also load.
     return new ReadableStream<Uint8Array>({
         async pull(controller) {
             const { value, done } = await iterator.next()
@@ -138,178 +57,81 @@ function streamMultipartBody(
 }
 
 /**
- * Builds the request body for a multipart upload.
- *
- * Deliberately avoids `FormData`. A `FormData` body is only encoded by the
- * `fetch` that owns that `FormData` class — undici brands its own — so a body
- * built from the global `FormData` and sent through undici's `fetch`, or the
- * reverse, is stringified to the literal `"[object FormData]"` and the upload
- * silently carries no file. The `form-data` package fares worse: neither
- * `fetch` accepts it as a body at all. `Blob` and `ReadableStream` carry no
- * such brand and work with whichever `fetch` dispatches the request,
- * including a caller-supplied `customFetch`.
+ * Resolves the SDK's file inputs to one sdk-core uploads: a path to a lazily
+ * read `Blob` named after the file, and a Node stream to a web stream. A `Blob`
+ * and a `Buffer` (a `Uint8Array`) go as they are.
  */
-function buildMultipartBody(args: {
-    file: Blob | NodeJS.ReadableStream
-    fileName: string
-    fileContentType: string
-    additionalFields: Record<string, string | number | boolean>
-}): { body: BodyInit; contentType: string; isStreamed: boolean } {
-    const { file, fileName, fileContentType, additionalFields } = args
-    const parts = layOutMultipart({ fileName, fileContentType, additionalFields })
-    const contentType = `multipart/form-data; boundary=${parts.boundary}`
-
-    if (file instanceof Blob) {
-        // A Blob keeps its length, so the request gets a Content-Length and
-        // stays replayable if it has to be retried. File-backed Blobs (from
-        // `fs.openAsBlob`) stay lazy here, so nothing is read into memory.
-        return { body: new Blob([parts.head, file, parts.tail]), contentType, isStreamed: false }
+async function toUploadFile(
+    file: UploadMultipartFileArgs['file'],
+    fileName: string | undefined,
+): Promise<{ file: UploadFile; fileName: string | undefined }> {
+    if (file instanceof Blob || file instanceof Uint8Array) {
+        return { file, fileName }
     }
-
-    return { body: streamMultipartBody(file, parts), contentType, isStreamed: true }
+    if (typeof file === 'string') {
+        // File path: Node-only, so imported lazily, only when a path is given.
+        // Bundlers still follow the import, so the package's `browser` field
+        // maps `fs` and `path` to empty modules for a browser build.
+        const [fsModule, pathModule] = await Promise.all([import('fs'), import('path')])
+        // `openAsBlob` reads the file lazily, so a large upload is not pulled
+        // into memory, and the resulting body still has a known length.
+        return {
+            file: await fsModule.openAsBlob(file),
+            fileName: fileName || pathModule.basename(file),
+        }
+    }
+    // Checked before the adapter is made: a web stream starts pulling as soon as
+    // it exists, which would leave the caller's stream half read.
+    if (!fileName) {
+        throw new TodoistArgumentError(STREAM_FILE_NAME_REQUIRED)
+    }
+    return { file: toWebStream(file), fileName }
 }
 
 /**
- * Uploads a file using multipart/form-data.
+ * Uploads a file as `multipart/form-data`: the file in the `file` field, then
+ * the `additionalFields`.
  *
- * This is a shared utility for uploading files to Todoist endpoints that require
- * multipart/form-data content type (e.g., file uploads, workspace logo uploads).
+ * The body is sdk-core's multipart body, sent through {@link request}, so the
+ * upload carries the bearer token, the caller's request id and custom headers,
+ * and fails with a `TodoistRequestError` like any other API request. A body
+ * built from a `Blob`, a `Buffer` or a path has a known length and can be
+ * retried; one built from a stream is sent once, as it can only be read once.
  *
- * Supports both browser (Blob/File) and Node.js (Buffer/ReadableStream/path) environments.
+ * The file can be a `Blob` or `File` (browser and Node), or in Node a `Buffer`,
+ * a readable stream or a file path. A `Buffer` or a stream needs `fileName`;
+ * a path or a `File` supplies its own. The media type is the `Blob`'s, or one
+ * inferred from the file name.
  *
- * @param baseUrl - The base API URL (e.g., https://api.todoist.com/api/v1/)
- * @param authToken - The authentication token
- * @param endpoint - The relative endpoint path (e.g., 'uploads', 'workspaces/logo')
- * @param file - The file content (Blob/File for browser, or Buffer/ReadableStream/path for Node)
- * @param fileName - Optional file name (required for Buffer/Stream, optional for paths and File objects)
- * @param additionalFields - Additional form fields to include (e.g., project_id, workspace_id)
- * @param requestId - Optional request ID for idempotency
- * @returns The response data from the server
- * @throws TodoistRequestError if the upload fails, carrying the HTTP status and
- * the server's error body like any other API request.
- *
- * @example
- * ```typescript
- * // Upload from a file path
- * const result = await uploadMultipartFile(
- *   'https://api.todoist.com/api/v1/',
- *   'my-token',
- *   'uploads',
- *   '/path/to/file.pdf',
- *   undefined,
- *   { project_id: '12345' }
- * )
- *
- * // Upload from a Buffer
- * const buffer = Buffer.from('file content')
- * const result = await uploadMultipartFile(
- *   'https://api.todoist.com/api/v1/',
- *   'my-token',
- *   'uploads',
- *   buffer,
- *   'document.pdf',
- *   { project_id: '12345' }
- * )
- * ```
+ * @returns The response data, camel-cased.
+ * @throws {TodoistArgumentError} For a `Buffer` or stream without `fileName`.
+ * @throws {TodoistRequestError} If the upload fails.
  */
 export async function uploadMultipartFile(args: UploadMultipartFileArgs): Promise<unknown> {
     const {
         baseUrl,
         authToken,
         endpoint,
-        file,
-        fileName,
         additionalFields,
         requestId,
         customHeaders,
         customFetch,
     } = args
 
-    // Capture original stack for better error reporting
-    const originalStack = new Error()
+    const { file, fileName } = await toUploadFile(args.file, args.fileName)
+    const body = withTodoistArgumentError(() =>
+        createMultipartBody({ file: toFilePart(file, { fileName }), fields: additionalFields }),
+    )
 
-    // Build the full URL
-    const url = `${baseUrl}${endpoint}`
-
-    let body: BodyInit
-
-    // Resolve the file to something every `fetch` accepts as a body part: a
-    // Blob where the size is known up front, or a Node stream that gets piped
-    // through untouched.
-    let filePart: Blob | NodeJS.ReadableStream
-    let resolvedFileName: string
-
-    if (file instanceof Blob) {
-        filePart = file
-        resolvedFileName = fileName || (file instanceof File ? file.name : undefined) || 'upload'
-    } else if (typeof file === 'string') {
-        // File path: Node-only, so imported lazily, only when a path is given.
-        // Bundlers still follow the import, so the package's `browser` field
-        // maps `fs` and `path` to empty modules for a browser build.
-        const [fsModule, pathModule] = await Promise.all([import('fs'), import('path')])
-        resolvedFileName = fileName || pathModule.basename(file)
-        // `openAsBlob` reads the file lazily, so a large upload is not pulled
-        // into memory, and the resulting body still has a known length.
-        filePart = await fsModule.openAsBlob(file)
-    } else if (Buffer.isBuffer(file)) {
-        if (!fileName) {
-            throw new Error('fileName is required when uploading from a Buffer')
-        }
-        resolvedFileName = fileName
-        filePart = new Blob([
-            new Uint8Array(file.buffer as ArrayBuffer, file.byteOffset, file.byteLength),
-        ])
-    } else {
-        if (!fileName) {
-            throw new Error('fileName is required when uploading from a stream')
-        }
-        resolvedFileName = fileName
-        filePart = file
-    }
-
-    const multipart = buildMultipartBody({
-        file: filePart,
-        fileName: resolvedFileName,
-        fileContentType:
-            (filePart instanceof Blob ? filePart.type : undefined) ||
-            getContentTypeFromFileName(resolvedFileName),
-        additionalFields,
+    const response = await request<unknown>({
+        httpMethod: 'POST',
+        baseUri: baseUrl,
+        relativePath: endpoint,
+        apiToken: authToken,
+        body,
+        requestId,
+        customHeaders,
+        customFetch,
     })
-
-    // Custom headers come first so they can never replace the SDK's own.
-    const headers = mergeHeaders(resolveCustomHeaders(customHeaders), {
-        Authorization: `Bearer ${authToken}`,
-        ...(requestId ? { 'X-Request-Id': requestId } : {}),
-        // The boundary is ours, so Content-Type has to be set explicitly —
-        // `fetch` only fills it in for a `FormData` body.
-        'Content-Type': multipart.contentType,
-    })
-    body = multipart.body
-
-    // Make the request using fetch
-    let response: HttpResponse<unknown>
-    try {
-        response = await fetchWithRetry({
-            url,
-            options: {
-                method: 'POST',
-                body,
-                headers,
-                timeout: 30000, // 30 second timeout for file uploads
-                // Required by fetch whenever the body is a stream. Harmless on the
-                // Blob path, and not in the DOM RequestInit types.
-                ...(multipart.isStreamed ? { duplex: 'half' } : {}),
-            } as RequestInit & { timeout?: number },
-            // A stream can only be read once, so a retry would resend an empty
-            // body. Blob-backed uploads stay replayable and keep the default.
-            ...(multipart.isStreamed ? { retryConfig: { retries: 0 } } : {}),
-            customFetch,
-        })
-    } catch (error: unknown) {
-        // `fetchWithRetry` throws a plain `Error` for non-2xx responses; convert
-        // it so callers get the same error type as every other API request.
-        throw toTodoistRequestError(error, originalStack)
-    }
-
-    return camelCaseKeys(response.data)
+    return response.data
 }

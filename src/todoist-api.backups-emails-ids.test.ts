@@ -2,7 +2,7 @@ import { vi } from 'vitest'
 import { ZodError } from 'zod'
 import { TodoistApi } from '.'
 import { getSyncBaseUri } from './consts/endpoints'
-import { server, http, HttpResponse } from './test-utils/msw-setup'
+import { captureRequest, getLastRequest, server, http, HttpResponse } from './test-utils/msw-setup'
 import { DEFAULT_AUTH_TOKEN } from './test-utils/test-defaults'
 import type { CustomFetchResponse } from './types/http'
 
@@ -37,14 +37,18 @@ describe('TodoistApi backups endpoints', () => {
     describe('downloadBackup', () => {
         test('returns file response from rest client', async () => {
             server.use(
-                http.get(`${getSyncBaseUri()}backups/download`, () => {
+                http.get(`${getSyncBaseUri()}backups/download`, async ({ request }) => {
+                    await captureRequest(request)
                     return new HttpResponse('binary-content', { status: 200 })
                 }),
             )
             const api = getTarget()
 
-            const result = await api.downloadBackup({ file: 'backup123.zip' })
+            const result = await api.downloadBackup({ file: '2024-01-01 backup.zip' })
 
+            expect(getLastRequest()?.url).toBe(
+                `${getSyncBaseUri()}backups/download?file=2024-01-01+backup.zip`,
+            )
             expect(result.ok).toBe(true)
             expect(result.status).toBe(200)
             const text = await result.text()
@@ -73,7 +77,7 @@ describe('TodoistApi backups endpoints', () => {
             expect(new Uint8Array(buffer)).toEqual(binaryBytes)
         })
 
-        test('throws only when arrayBuffer() is called on a custom fetch lacking it', async () => {
+        test('rejects only when arrayBuffer() is called on a custom fetch lacking it', async () => {
             const mockCustomFetch =
                 vi.fn<(url: string, init?: RequestInit) => Promise<CustomFetchResponse>>()
             mockCustomFetch.mockResolvedValue({
@@ -89,8 +93,8 @@ describe('TodoistApi backups endpoints', () => {
             const api = new TodoistApi(DEFAULT_AUTH_TOKEN, { customFetch: mockCustomFetch })
             const result = await api.downloadBackup({ file: 'backup123.zip' })
 
-            expect(() => result.arrayBuffer()).toThrow(
-                /customFetch response must implement arrayBuffer\(\) for downloadBackup/,
+            await expect(result.arrayBuffer()).rejects.toThrow(
+                'The custom fetch response has no arrayBuffer(), so a binary body cannot be read',
             )
         })
 
@@ -108,9 +112,11 @@ describe('TodoistApi backups endpoints', () => {
 
             const api = new TodoistApi(DEFAULT_AUTH_TOKEN, { customFetch: mockCustomFetch })
 
-            await expect(api.downloadBackup({ file: 'backup123.zip' })).rejects.toThrow(
-                'Failed to download backup: 404 Not Found',
-            )
+            await expect(api.downloadBackup({ file: 'backup123.zip' })).rejects.toMatchObject({
+                name: 'TodoistRequestError',
+                message: 'Request failed with status 404',
+                httpStatusCode: 404,
+            })
         })
     })
 })
