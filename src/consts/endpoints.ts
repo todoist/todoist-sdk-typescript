@@ -22,6 +22,12 @@ export function getTemplatesBaseUri(domainBase: string = BASE_URI): string {
     return new URL('/api/v1.6/', domainBase).toString()
 }
 
+// Activity logs use API v1.12, the first version that sends each event's `id` as a string. It is a
+// 128-bit integer, which JavaScript rounds when it arrives as a number.
+export function getActivitiesBaseUri(domainBase: string = BASE_URI): string {
+    return new URL('/api/v1.12/', domainBase).toString()
+}
+
 export function getApiRootBaseUri(domainBase: string = BASE_URI): string {
     return new URL('/', domainBase).toString()
 }
