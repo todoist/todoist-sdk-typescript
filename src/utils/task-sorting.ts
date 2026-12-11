@@ -1,5 +1,6 @@
 import type { SortOrder, ViewOptions } from '../types/sync'
 import type { Task } from '../types/tasks'
+import { toIntlTimeZone } from './time-zones'
 
 /** Todoist's default task-ordering hierarchies. */
 export const DEFAULT_TASK_ORDERS = ['PRIORITY_FIRST', 'DATE_FIRST'] as const
@@ -31,7 +32,10 @@ export type TaskSortContext = {
     workspaceOrder?: ReadonlyMap<string, number>
     /** Resolves the display name used for assignee sorting. */
     assigneeName?: (task: Task) => string | null | undefined
-    /** Account IANA timezone. Defaults to UTC for deterministic behavior. */
+    /**
+     * Account timezone: an IANA name, or a Todoist fixed offset such as `GMT -6:00`. Defaults to
+     * UTC for deterministic behavior.
+     */
     timezone?: string
     /** Locale used for text comparisons. Defaults to English. */
     locale?: string | readonly string[]
@@ -151,12 +155,13 @@ function createDateTimeFormatter(
     timezone: string,
     fallback?: Intl.DateTimeFormat,
 ): Intl.DateTimeFormat {
-    const cached = DATE_TIME_FORMATTERS.get(timezone)
+    const timeZone = toIntlTimeZone(timezone)
+    const cached = DATE_TIME_FORMATTERS.get(timeZone)
     if (cached) return cached
 
     try {
         const formatter = new Intl.DateTimeFormat('en-US', {
-            timeZone: timezone,
+            timeZone,
             calendar: 'iso8601',
             numberingSystem: 'latn',
             year: 'numeric',
@@ -167,7 +172,7 @@ function createDateTimeFormatter(
             second: '2-digit',
             hourCycle: 'h23',
         })
-        DATE_TIME_FORMATTERS.set(timezone, formatter)
+        DATE_TIME_FORMATTERS.set(timeZone, formatter)
         return formatter
     } catch {
         return fallback ?? createDateTimeFormatter(DEFAULT_TIMEZONE)
