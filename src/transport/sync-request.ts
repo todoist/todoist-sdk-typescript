@@ -140,7 +140,7 @@ const ID_KEYED_FIELDS: ReadonlySet<string> = new Set([
  *
  * @param ctx - HTTP identity (auth token, sync API base URI, optional custom fetch and headers).
  * @param syncRequest - The sync request payload.
- * @param options - Optional request identifier and commands flag.
+ * @param options - Optional request identifier.
  * @returns The sync response data, with `syncStatus` keyed by command `uuid` and
  * `tempIdMapping` keyed by command `tempId`.
  * @throws TodoistSyncError if any command failed. Commands are applied
@@ -150,9 +150,9 @@ const ID_KEYED_FIELDS: ReadonlySet<string> = new Set([
 export async function performSyncRequest(
     ctx: SyncRequestContext,
     syncRequest: SyncRequest,
-    options: { requestId?: string; hasSyncCommands?: boolean } = {},
+    options: { requestId?: string } = {},
 ): Promise<SyncResponse> {
-    const { requestId, hasSyncCommands = false } = options
+    const { requestId } = options
     const processedRequest = syncRequest.commands?.length
         ? {
               ...syncRequest,
@@ -168,7 +168,6 @@ export async function performSyncRequest(
         customHeaders: ctx.customHeaders,
         payload: processedRequest,
         requestId: requestId,
-        hasSyncCommands: hasSyncCommands,
         opaqueKeyMaps: ID_KEYED_FIELDS,
     })
 
