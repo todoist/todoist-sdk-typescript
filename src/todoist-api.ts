@@ -1,4 +1,5 @@
 import { ActivityClient } from './clients/activity-client'
+import { API_PROFILE, DEFAULT_API_PROFILE, type ApiProfile } from './clients/api-profile'
 import { AppClient } from './clients/app-client'
 import { BackupClient } from './clients/backup-client'
 import { BillingClient } from './clients/billing-client'
@@ -321,7 +322,11 @@ export class TodoistApi {
         }
         this.authToken = authToken
         const opts = options || {}
-        this.syncApiBase = getSyncBaseUri(opts.baseUrl)
+        const profile = (opts as { [API_PROFILE]?: ApiProfile })[API_PROFILE] ?? DEFAULT_API_PROFILE
+        this.syncApiBase = new URL(
+            `/api/${profile.apiVersion}/`,
+            getSyncBaseUri(opts.baseUrl),
+        ).toString()
         this.customFetch = opts.customFetch
         this.customHeaders = opts.headers
 
@@ -330,6 +335,7 @@ export class TodoistApi {
             syncApiBase: this.syncApiBase,
             customFetch: this.customFetch,
             customHeaders: this.customHeaders,
+            profile,
         }
         this.taskClient = new TaskClient(clientDeps)
         this.projectClient = new ProjectClient(clientDeps)
