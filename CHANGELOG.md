@@ -1,3 +1,9 @@
+## [25.0.1](https://github.com/todoist/todoist-sdk-typescript/compare/v25.0.0...v25.0.1) (2026-12-14)
+
+### Bug Fixes
+
+* accept any string in activity and insights filter types ([#830](https://github.com/todoist/todoist-sdk-typescript/issues/830)) ([92506d1](https://github.com/todoist/todoist-sdk-typescript/commit/92506d144aaabf712821c9f42df8f943c253bdb9))
+
 ## [25.0.0](https://github.com/todoist/todoist-sdk-typescript/compare/v24.4.0...v25.0.0) (2026-12-14)
 
 ### ⚠ BREAKING CHANGES
