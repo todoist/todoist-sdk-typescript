@@ -1,5 +1,5 @@
 /** Known activity object types. Accepts any string for forward compatibility. */
-export type InsightsObjectType = 'ITEM' | 'PROJECT' | 'NOTE' | (string & Record<string, never>)
+export type InsightsObjectType = 'ITEM' | 'PROJECT' | 'NOTE' | (string & {})
 
 /** Known activity event types. Accepts any string for forward compatibility. */
 export type InsightsEventType =
@@ -12,7 +12,7 @@ export type InsightsEventType =
     | 'UNCOMPLETED'
     | 'SHARED'
     | 'LEFT'
-    | (string & Record<string, never>)
+    | (string & {})
 
 /**
  * Arguments for getting project activity stats.
