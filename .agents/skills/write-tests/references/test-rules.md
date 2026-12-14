@@ -6,7 +6,7 @@ Calibrated on this repository's tests (about 2,560 in `src/`, November 2026). Ea
 
 You saw the test fail once: before the fix, or with the feature undone. A test that has never failed may be testing nothing.
 
-A type contract fails on a type check, not a test run: vitest doesn't type-check, and `npm run type-check` compiles the tests through `tsconfig.test.json`. See it fail there (`src/types/open-string-types.test.ts`, or a `@ts-expect-error` line as in `src/todoist-api.projects.test.ts:40`).
+A type contract fails on a type check, not a test run: vitest doesn't type-check, and `npm run type-check` compiles the tests through `tsconfig.test.json`. See it fail there (`src/types/open-string-types.test.ts`, or a `@ts-expect-error` line as in `src/todoist-api.projects.test.ts:45`).
 
 ## 2. It asserts outcomes
 
