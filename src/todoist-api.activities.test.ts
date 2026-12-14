@@ -391,6 +391,12 @@ describe('TodoistApi activity endpoints', () => {
                     absentParams: [],
                 },
                 {
+                    description: 'object and event types the SDK does not list pass through',
+                    args: { objectEventTypes: 'section:reordered' },
+                    expectedValues: ['section:reordered'],
+                    absentParams: [],
+                },
+                {
                     description: 'array of values sent as JSON-encoded array',
                     args: {
                         objectEventTypes: [

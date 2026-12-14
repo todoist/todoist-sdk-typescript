@@ -22,23 +22,19 @@ export const ACTIVITY_EVENT_TYPES = [
     'moved',
 ] as const
 
-// `string & Record<string, never>` is a TypeScript trick that allows any string
-// to be passed (for forward compatibility) while still providing autocomplete
-// for the known literal values.
+// `string & {}` accepts any string (for forward compatibility) while keeping
+// autocomplete for the known literal values. `string & Record<string, never>`
+// looks equivalent but rejects every string that isn't listed.
 
 /**
  * Type hints for known object types. Accepts any string for forward compatibility.
  */
-export type ActivityObjectType =
-    | (typeof ACTIVITY_OBJECT_TYPES)[number]
-    | (string & Record<string, never>)
+export type ActivityObjectType = (typeof ACTIVITY_OBJECT_TYPES)[number] | (string & {})
 
 /**
  * Type hints for known event types. Accepts any string for forward compatibility.
  */
-export type ActivityEventType =
-    | (typeof ACTIVITY_EVENT_TYPES)[number]
-    | (string & Record<string, never>)
+export type ActivityEventType = (typeof ACTIVITY_EVENT_TYPES)[number] | (string & {})
 
 /**
  * Combined object:event filter string for the `objectEventTypes` parameter of `getActivityLogs`.
@@ -49,7 +45,7 @@ export type ActivityEventType =
  * - `'task:'` — all events for tasks
  * - `':deleted'` — all deleted events across all object types
  *
- * The final `string & Record<string, never>` member allows any arbitrary string
+ * The final `string & {}` member allows any arbitrary string
  * to be passed for forward compatibility, while still providing autocomplete for
  * the known combinations above.
  */
@@ -57,7 +53,7 @@ export type ActivityObjectEventType =
     | `${ActivityObjectType}:${ActivityEventType}`
     | `${ActivityObjectType}:`
     | `:${ActivityEventType}`
-    | (string & Record<string, never>)
+    | (string & {})
 
 /**
  * Flexible object containing event-specific data.
