@@ -1,3 +1,13 @@
+## [25.0.0](https://github.com/todoist/todoist-sdk-typescript/compare/v24.4.0...v25.0.0) (2026-12-14)
+
+### ⚠ BREAKING CHANGES
+
+* request activity logs from API v1.12 to keep IDs exact (#827)
+
+### Bug Fixes
+
+* request activity logs from API v1.12 to keep IDs exact ([#827](https://github.com/todoist/todoist-sdk-typescript/issues/827)) ([ab6749e](https://github.com/todoist/todoist-sdk-typescript/commit/ab6749ea296d2a433d0524b461a64ba29fe577bd))
+
 ## [24.4.0](https://github.com/todoist/todoist-sdk-typescript/compare/v24.3.0...v24.4.0) (2026-12-11)
 
 ### Features
