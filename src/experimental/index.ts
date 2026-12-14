@@ -1,11 +1,21 @@
 /**
  * `@todoist/sdk/experimental`: the SDK on the newest API version that orders by key
- * (API v1.8, for REST and Sync), where labels have `orderKey` and no integer order.
+ * (API v1.9, for REST and Sync), where labels and folders have order keys and no integer order.
  * Its types can change in any minor release, so pin an exact SDK version. See `README.md`
  * in this folder.
  */
 import { API_PROFILE, type ApiProfile } from '../clients/api-profile'
 import { TodoistApi as DefaultTodoistApi, type TodoistApiOptions } from '../todoist-api'
+import {
+    FolderSchema,
+    folderProfile,
+    type AddFolderArgs,
+    type Folder,
+    type FolderMethods,
+    type GetFoldersResponse,
+    type JoinProjectResponse,
+    type UpdateFolderArgs,
+} from './folders'
 import {
     LabelSchema,
     labelProfile,
@@ -20,6 +30,7 @@ import {
     SyncResponseSchema,
     createCommand,
     syncProfile,
+    type FolderAddArgs,
     type LabelAddArgs,
     type LabelUpdateArgs,
     type SyncCommand,
@@ -31,10 +42,15 @@ import {
 } from './sync'
 
 export * from '../index'
-export { LabelSchema, SyncLabelSchema, SyncResponseSchema, createCommand }
+export { FolderSchema, LabelSchema, SyncLabelSchema, SyncResponseSchema, createCommand }
 export type {
+    AddFolderArgs,
     AddLabelArgs,
+    Folder,
+    FolderAddArgs,
+    GetFoldersResponse,
     GetLabelsResponse,
+    JoinProjectResponse,
     Label,
     LabelAddArgs,
     LabelUpdateArgs,
@@ -43,20 +59,26 @@ export type {
     SyncCommandsMap,
     SyncLabel,
     SyncResponse,
+    UpdateFolderArgs,
     UpdateLabelArgs,
 }
 
 const EXPERIMENTAL_API_PROFILE: ApiProfile = {
-    apiVersion: 'v1.8',
+    apiVersion: 'v1.9',
+    ...folderProfile,
     ...labelProfile,
     ...syncProfile,
 }
 
 /**
- * The Todoist API client on API v1.8. It has every method of the default `TodoistApi`;
- * the label methods and `sync` read and write `orderKey` instead of the integer order.
+ * The Todoist API client on API v1.9. It has every method of the default `TodoistApi`;
+ * the label and folder methods and `sync` read and write order keys instead of the integer order.
  */
-export type TodoistApi = Omit<DefaultTodoistApi, keyof (LabelMethods & SyncMethods)> &
+export type TodoistApi = Omit<
+    DefaultTodoistApi,
+    keyof (FolderMethods & LabelMethods & SyncMethods)
+> &
+    FolderMethods &
     LabelMethods &
     SyncMethods
 
@@ -72,14 +94,16 @@ class ExperimentalTodoistApi extends DefaultTodoistApi {
 }
 
 /**
- * The Todoist API client on API v1.8, where labels have `orderKey` and no `order`.
+ * The Todoist API client on API v1.9, where labels have `orderKey` and no `order`, and folders
+ * have `defaultOrderKey` and no `defaultOrder` or `childOrder`.
  *
  * - Pin an exact SDK version: these types can change in any minor release.
  * - A pagination cursor from `@todoist/sdk` is rejected here with HTTP 400, and the other way round.
- * - `sync()` also calls API v1.8: its labels have `orderKey`, and only `createCommand` from this
- *   entry point checks the label commands.
+ * - `sync()` also calls API v1.9: its labels have `orderKey` and its folders `defaultOrderKey`,
+ *   and only `createCommand` from this entry point checks the label and folder commands.
  * - Compare order keys with `<` and `>`, never `localeCompare`, which orders case differently.
- * - A label's `orderKey` can be `null`; such a label sorts last.
+ * - A label's `orderKey` and a folder's `defaultOrderKey` can be `null`; such a label or folder
+ *   sorts last.
  */
 export const TodoistApi = ExperimentalTodoistApi as unknown as new (
     authToken: string,
