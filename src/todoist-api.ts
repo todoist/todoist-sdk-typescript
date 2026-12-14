@@ -1302,8 +1302,13 @@ export class TodoistApi {
     /**
      * Retrieves activity logs with optional filters.
      *
+     * `objectId` needs the object's type as the only object type in `objectEventTypes`, such as
+     * `{ objectId, objectEventTypes: 'task:' }`.
+     *
      * @param args - Optional filter parameters for activity logs.
      * @returns A promise that resolves to a paginated response of activity events.
+     * @throws TodoistArgumentError if `objectId` is given without exactly one object type in
+     * `objectEventTypes`.
      */
     async getActivityLogs(args: GetActivityLogsArgs = {}): Promise<GetActivityLogsResponse> {
         return this.activityClient.getActivityLogs(args)

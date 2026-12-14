@@ -1,6 +1,7 @@
 import { ENDPOINT_REST_ACTIVITIES, getActivitiesBaseUri } from '../consts/endpoints'
 import { request } from '../transport/http-client'
 import type { GetActivityLogsArgs, GetActivityLogsResponse } from '../types/activity'
+import { TodoistArgumentError } from '../types/errors'
 import {
     denormalizeObjectTypeFromApi,
     normalizeObjectEventTypeForApi,
@@ -40,6 +41,20 @@ export class ActivityClient extends BaseClient {
         if (objectEventTypes !== undefined) {
             const arr = Array.isArray(objectEventTypes) ? objectEventTypes : [objectEventTypes]
             normalizedObjectEventTypes = arr.map(normalizeObjectEventTypeForApi)
+        }
+
+        // The API (v1.7 and later) answers 400 unless every entry names the same object type, and
+        // a negated (`!`) list names types to leave out rather than the one to look in.
+        if (rest.objectId) {
+            const objectTypes = new Set(
+                (normalizedObjectEventTypes ?? []).map((entry) => entry.split(':')[0]),
+            )
+            const [objectType] = objectTypes
+            if (objectTypes.size !== 1 || !objectType || objectType.startsWith('!')) {
+                throw new TodoistArgumentError(
+                    "getActivityLogs needs the object's type with `objectId`: pass it as the only object type in `objectEventTypes`, such as `'task:'` or `['task:added', 'task:updated']`.",
+                )
+            }
         }
 
         const processedArgs = {

@@ -2,6 +2,7 @@ import { TodoistApi, type ActivityEvent, type ActivityObjectEventType } from '.'
 import { getActivitiesBaseUri, ENDPOINT_REST_ACTIVITIES } from './consts/endpoints'
 import { server, http, HttpResponse } from './test-utils/msw-setup'
 import { DEFAULT_AUTH_TOKEN } from './test-utils/test-defaults'
+import { TodoistArgumentError } from './types'
 
 function getTarget(baseUrl = 'https://api.todoist.com') {
     return new TodoistApi(DEFAULT_AUTH_TOKEN, { baseUrl })
@@ -425,6 +426,61 @@ describe('TodoistApi activity endpoints', () => {
 
                 expect(capturedUrl).not.toBeNull()
                 expect(capturedUrl!.searchParams.has('object_event_types')).toBe(false)
+            })
+        })
+
+        describe('objectId', () => {
+            test.each([
+                { description: 'no objectEventTypes', objectEventTypes: undefined },
+                { description: 'an event type alone', objectEventTypes: ':deleted' as const },
+                {
+                    description: 'two object types',
+                    objectEventTypes: ['task:', 'project:'] as ActivityObjectEventType[],
+                },
+                { description: 'an empty list', objectEventTypes: [] as ActivityObjectEventType[] },
+                {
+                    description: 'a negated object type',
+                    objectEventTypes: '!task:' as ActivityObjectEventType,
+                },
+            ])('rejects $description without sending a request', async ({ objectEventTypes }) => {
+                let requested = false
+                server.use(
+                    http.get(`${getActivitiesBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, () => {
+                        requested = true
+                        return HttpResponse.json({ results: [], nextCursor: null })
+                    }),
+                )
+
+                const call = getTarget().getActivityLogs({ objectId: '123456', objectEventTypes })
+
+                await expect(call).rejects.toThrow(TodoistArgumentError)
+                await expect(call).rejects.toThrow(
+                    "getActivityLogs needs the object's type with `objectId`: pass it as the only object type in `objectEventTypes`, such as `'task:'` or `['task:added', 'task:updated']`.",
+                )
+                expect(requested).toBe(false)
+            })
+
+            test('sends objectId when every entry names the same object type, by either name', async () => {
+                let capturedUrl: URL | undefined
+                server.use(
+                    http.get(
+                        `${getActivitiesBaseUri()}${ENDPOINT_REST_ACTIVITIES}`,
+                        ({ request }) => {
+                            capturedUrl = new URL(request.url)
+                            return HttpResponse.json({ results: [], nextCursor: null })
+                        },
+                    ),
+                )
+
+                await getTarget().getActivityLogs({
+                    objectId: '123456',
+                    objectEventTypes: ['task:added', 'item:completed'] as ActivityObjectEventType[],
+                })
+
+                expect(capturedUrl?.searchParams.get('object_id')).toBe('123456')
+                expect(capturedUrl?.searchParams.get('object_event_types')).toBe(
+                    '["item:added","item:completed"]',
+                )
             })
         })
     })
