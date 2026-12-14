@@ -156,7 +156,7 @@ tasks.sort(
 )
 ```
 
-To place a task in the day, pass the day order keys to `keyForMove` from [Move an Item to a Position](#move-an-item-to-a-position), and send the new key with `user_item_order_update`. Unlike the other keys, many tasks have no day order key: a new task has none. Before you move a task in a day where some tasks have no key, give every task of the day a key, as in [Give a Whole List New Keys](#give-a-whole-list-new-keys), with `user_item_order_update` commands.
+To place a task in the day, pass the day order keys to `keyForMove` from [Move an Item to a Position](#move-an-item-to-a-position), and send the new key with `user_item_order_update`. Unlike the other keys, many tasks have no day order key: a new task has none. Before you move a task in a day where some tasks have no key, [give the day its first keys](#give-a-day-its-first-keys).
 
 ```typescript
 import { createCommand } from '@todoist/sdk'
@@ -181,6 +181,29 @@ await api.sync({
 An `orderKey` of `null` clears the task's day order key. A full sync leaves out cleared rows. An incremental sync, which passes the `syncToken` of an earlier sync, returns them with `isDeleted: true` and `orderKey: null`: delete their entries from the map.
 
 The integer `day_orders` resource and the `item_update_day_orders` command still work in API v1, but the API reference marks `day_orders` as deprecated in favor of `user_item_orders`.
+
+### Give a Day Its First Keys
+
+Give the keys in the order the user sees the tasks now, not sorted by day order key: the sort above puts the tasks without a key last, and the user may see them elsewhere. Every task of the day gets a new key, including those that had one. Take the keys from before the smallest key among all of the user's rows, so that no new key equals the key of another row. Send at most 100 commands per request.
+
+```typescript
+import { compareOrderKeys, createCommand, generateOrderKeysBetween } from '@todoist/sdk'
+
+// `userItemOrders` is every row, from the full sync above.
+// `shownTasks` is the list of tasks of one day, in the order the user sees them.
+const smallestKey = userItemOrders.map((row) => row.orderKey).sort(compareOrderKeys)[0] ?? null
+const keys = generateOrderKeysBetween(null, smallestKey, shownTasks.length)
+const commands = shownTasks.map((shownTask, index) =>
+    createCommand('user_item_order_update', {
+        itemId: shownTask.id,
+        scope: 'day',
+        orderKey: keys[index],
+    }),
+)
+for (let start = 0; start < commands.length; start += 100) {
+    await api.sync({ commands: commands.slice(start, start + 100) })
+}
+```
 
 ## Recipes
 
