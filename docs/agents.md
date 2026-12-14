@@ -103,7 +103,7 @@ Each skill is a short procedure with a check at the end of every step. Agents lo
 
 The evidence report rates each claim: **said**, **cited** (a line), **traced** (followed the code), **ran** (a test or command executed it), **seen** (against the real API, or in a project built against the change). "Fixed" or "safe" needs **ran**. Anything less is listed under "Not verified".
 
-The test rules were measured against this repository's tests first, so they accept the patterns that are fine here: msw handlers for every request, a partial match on a captured request body when one field is the point, `toBeDefined()` as a guard, `.not.toHaveBeenCalled()` for a call that must not happen, and fake timers for the retry clock. There are no snapshot tests, and the rules keep it that way. They also note that no check type-checks the test files, so a `@ts-expect-error` contract needs a runtime assertion beside it.
+The test rules were measured against this repository's tests first, so they accept the patterns that are fine here: msw handlers for every request, a partial match on a captured request body when one field is the point, `toBeDefined()` as a guard, `.not.toHaveBeenCalled()` for a call that must not happen, and fake timers for the retry clock. There are no snapshot tests, and the rules keep it that way. They also note that a type contract is proven by `npm run type-check`, which compiles the tests, rather than by vitest, which doesn't type-check.
 
 ## Review
 

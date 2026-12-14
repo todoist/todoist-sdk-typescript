@@ -113,6 +113,7 @@ describe('TodoistApi UI extension endpoints', () => {
                 ),
             )
             const extension = await getTarget().updateUiExtension(DEFAULT_UI_EXTENSION_ID, {
+                extensionType: 'context-menu',
                 name: 'New Name',
             })
             expect(extension).toEqual(DEFAULT_UI_EXTENSION)
