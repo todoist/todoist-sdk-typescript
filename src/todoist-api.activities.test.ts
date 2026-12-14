@@ -1,7 +1,8 @@
 import { TodoistApi, type ActivityEvent, type ActivityObjectEventType } from '.'
-import { getSyncBaseUri, ENDPOINT_REST_ACTIVITIES } from './consts/endpoints'
+import { getActivitiesBaseUri, ENDPOINT_REST_ACTIVITIES } from './consts/endpoints'
 import { server, http, HttpResponse } from './test-utils/msw-setup'
 import { DEFAULT_AUTH_TOKEN } from './test-utils/test-defaults'
+import { TodoistArgumentError } from './types'
 
 function getTarget(baseUrl = 'https://api.todoist.com') {
     return new TodoistApi(DEFAULT_AUTH_TOKEN, { baseUrl })
@@ -61,7 +62,7 @@ describe('TodoistApi activity endpoints', () => {
     describe('getActivityLogs', () => {
         test('returns activity events from response', async () => {
             server.use(
-                http.get(`${getSyncBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, () => {
+                http.get(`${getActivitiesBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, () => {
                     return HttpResponse.json(
                         {
                             results: DEFAULT_ACTIVITY_RESPONSE,
@@ -81,9 +82,48 @@ describe('TodoistApi activity endpoints', () => {
             expect(result.nextCursor).toBeNull()
         })
 
+        test('requests API v1.12 with objectId and its type, and keeps a 37-digit ID exact', async () => {
+            const activityId = '1234567890123456789012345678901234567'
+            let requestedUrl: URL | undefined
+            server.use(
+                http.get('https://api.todoist.com/api/v1.12/activities', ({ request }) => {
+                    requestedUrl = new URL(request.url)
+                    return HttpResponse.json({
+                        results: [{ ...DEFAULT_ACTIVITY_RESPONSE[0], id: activityId }],
+                        nextCursor: null,
+                    })
+                }),
+            )
+
+            // v1.12 rejects objectId unless its type is the only one in objectEventTypes.
+            const result = await getTarget().getActivityLogs({
+                objectId: '123456',
+                objectEventTypes: 'task:',
+            })
+
+            expect(requestedUrl?.searchParams.get('object_id')).toBe('123456')
+            expect(requestedUrl?.searchParams.get('object_event_types')).toBe('["item:"]')
+            expect(result.results[0].id).toBe(activityId)
+        })
+
+        test('keeps a custom base URL host when requesting API v1.12', async () => {
+            let requestedUrl: URL | undefined
+            server.use(
+                http.get('https://staging.example.com/api/v1.12/activities', ({ request }) => {
+                    requestedUrl = new URL(request.url)
+                    return HttpResponse.json({ results: [], nextCursor: null })
+                }),
+            )
+
+            await getTarget('https://staging.example.com').getActivityLogs()
+
+            expect(requestedUrl?.origin).toBe('https://staging.example.com')
+            expect(requestedUrl?.pathname).toBe('/api/v1.12/activities')
+        })
+
         test('handles pagination with cursor and limit', async () => {
             server.use(
-                http.get(`${getSyncBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, () => {
+                http.get(`${getActivitiesBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, () => {
                     return HttpResponse.json(
                         {
                             results: DEFAULT_ACTIVITY_RESPONSE,
@@ -105,7 +145,7 @@ describe('TodoistApi activity endpoints', () => {
 
         test('handles unknown event types and fields without crashing', async () => {
             server.use(
-                http.get(`${getSyncBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, () => {
+                http.get(`${getActivitiesBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, () => {
                     return HttpResponse.json(
                         {
                             results: ACTIVITY_WITH_UNKNOWN_FIELDS,
@@ -145,13 +185,16 @@ describe('TodoistApi activity endpoints', () => {
             async ({ args }) => {
                 let capturedUrl: URL | null = null
                 server.use(
-                    http.get(`${getSyncBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, ({ request }) => {
-                        capturedUrl = new URL(request.url)
-                        return HttpResponse.json(
-                            { results: DEFAULT_ACTIVITY_RESPONSE, nextCursor: null },
-                            { status: 200 },
-                        )
-                    }),
+                    http.get(
+                        `${getActivitiesBaseUri()}${ENDPOINT_REST_ACTIVITIES}`,
+                        ({ request }) => {
+                            capturedUrl = new URL(request.url)
+                            return HttpResponse.json(
+                                { results: DEFAULT_ACTIVITY_RESPONSE, nextCursor: null },
+                                { status: 200 },
+                            )
+                        },
+                    ),
                 )
 
                 await getTarget().getActivityLogs(args)
@@ -165,7 +208,7 @@ describe('TodoistApi activity endpoints', () => {
         test('no date params results in no date_from or date_to in URL', async () => {
             let capturedUrl: URL | null = null
             server.use(
-                http.get(`${getSyncBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, ({ request }) => {
+                http.get(`${getActivitiesBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, ({ request }) => {
                     capturedUrl = new URL(request.url)
                     return HttpResponse.json(
                         {
@@ -187,7 +230,7 @@ describe('TodoistApi activity endpoints', () => {
 
         test('converts Date objects with correct timezone handling (dateFrom)', async () => {
             server.use(
-                http.get(`${getSyncBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, () => {
+                http.get(`${getActivitiesBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, () => {
                     return HttpResponse.json(
                         {
                             results: DEFAULT_ACTIVITY_RESPONSE,
@@ -210,7 +253,7 @@ describe('TodoistApi activity endpoints', () => {
 
         test('converts legacy "item" to modern "task" in response', async () => {
             server.use(
-                http.get(`${getSyncBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, () => {
+                http.get(`${getActivitiesBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, () => {
                     return HttpResponse.json(
                         {
                             results: [
@@ -241,7 +284,7 @@ describe('TodoistApi activity endpoints', () => {
 
         test('converts legacy "note" to modern "comment" in response', async () => {
             server.use(
-                http.get(`${getSyncBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, () => {
+                http.get(`${getActivitiesBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, () => {
                     return HttpResponse.json(
                         {
                             results: [
@@ -272,7 +315,7 @@ describe('TodoistApi activity endpoints', () => {
 
         test('leaves project objectType unchanged in response', async () => {
             server.use(
-                http.get(`${getSyncBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, () => {
+                http.get(`${getActivitiesBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, () => {
                     return HttpResponse.json(
                         {
                             results: [
@@ -304,13 +347,16 @@ describe('TodoistApi activity endpoints', () => {
         describe('objectEventTypes parameter', () => {
             function setupActivityHandler(onRequest?: (url: URL) => void) {
                 server.use(
-                    http.get(`${getSyncBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, ({ request }) => {
-                        if (onRequest) onRequest(new URL(request.url))
-                        return HttpResponse.json(
-                            { results: DEFAULT_ACTIVITY_RESPONSE, nextCursor: null },
-                            { status: 200 },
-                        )
-                    }),
+                    http.get(
+                        `${getActivitiesBaseUri()}${ENDPOINT_REST_ACTIVITIES}`,
+                        ({ request }) => {
+                            if (onRequest) onRequest(new URL(request.url))
+                            return HttpResponse.json(
+                                { results: DEFAULT_ACTIVITY_RESPONSE, nextCursor: null },
+                                { status: 200 },
+                            )
+                        },
+                    ),
                 )
             }
 
@@ -380,6 +426,61 @@ describe('TodoistApi activity endpoints', () => {
 
                 expect(capturedUrl).not.toBeNull()
                 expect(capturedUrl!.searchParams.has('object_event_types')).toBe(false)
+            })
+        })
+
+        describe('objectId', () => {
+            test.each([
+                { description: 'no objectEventTypes', objectEventTypes: undefined },
+                { description: 'an event type alone', objectEventTypes: ':deleted' as const },
+                {
+                    description: 'two object types',
+                    objectEventTypes: ['task:', 'project:'] as ActivityObjectEventType[],
+                },
+                { description: 'an empty list', objectEventTypes: [] as ActivityObjectEventType[] },
+                {
+                    description: 'a negated object type',
+                    objectEventTypes: '!task:' as ActivityObjectEventType,
+                },
+            ])('rejects $description without sending a request', async ({ objectEventTypes }) => {
+                let requested = false
+                server.use(
+                    http.get(`${getActivitiesBaseUri()}${ENDPOINT_REST_ACTIVITIES}`, () => {
+                        requested = true
+                        return HttpResponse.json({ results: [], nextCursor: null })
+                    }),
+                )
+
+                const call = getTarget().getActivityLogs({ objectId: '123456', objectEventTypes })
+
+                await expect(call).rejects.toThrow(TodoistArgumentError)
+                await expect(call).rejects.toThrow(
+                    "getActivityLogs needs the object's type with `objectId`: pass it as the only object type in `objectEventTypes`, such as `'task:'` or `['task:added', 'task:updated']`.",
+                )
+                expect(requested).toBe(false)
+            })
+
+            test('sends objectId when every entry names the same object type, by either name', async () => {
+                let capturedUrl: URL | undefined
+                server.use(
+                    http.get(
+                        `${getActivitiesBaseUri()}${ENDPOINT_REST_ACTIVITIES}`,
+                        ({ request }) => {
+                            capturedUrl = new URL(request.url)
+                            return HttpResponse.json({ results: [], nextCursor: null })
+                        },
+                    ),
+                )
+
+                await getTarget().getActivityLogs({
+                    objectId: '123456',
+                    objectEventTypes: ['task:added', 'item:completed'] as ActivityObjectEventType[],
+                })
+
+                expect(capturedUrl?.searchParams.get('object_id')).toBe('123456')
+                expect(capturedUrl?.searchParams.get('object_event_types')).toBe(
+                    '["item:added","item:completed"]',
+                )
             })
         })
     })

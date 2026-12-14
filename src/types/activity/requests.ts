@@ -5,7 +5,9 @@ import type { ActivityEvent, ActivityObjectEventType } from './types'
  */
 type GetActivityLogsArgsCommon = {
     /**
-     * Filter by the ID of a specific object.
+     * Filter by the ID of a specific object. Requires the object's type as the only object type in
+     * `objectEventTypes`, such as `'task:'`; without it `getActivityLogs` throws a
+     * `TodoistArgumentError` before sending the request.
      */
     objectId?: string
     /**
