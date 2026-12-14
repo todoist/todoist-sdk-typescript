@@ -1,3 +1,14 @@
+## [25.1.0](https://github.com/todoist/todoist-sdk-typescript/compare/v25.0.1...v25.1.0) (2026-12-14)
+
+### Features
+
+* add order key helpers and an ordering guide ([#812](https://github.com/todoist/todoist-sdk-typescript/issues/812)) ([c3b361d](https://github.com/todoist/todoist-sdk-typescript/commit/c3b361d985f2a21b45af3b47454b0ae851494cfa))
+* **experimental:** add an experimental entry point with key-ordered labels ([#813](https://github.com/todoist/todoist-sdk-typescript/issues/813)) ([fe414a9](https://github.com/todoist/todoist-sdk-typescript/commit/fe414a97b98e910e1b7611f96fdee0b21fcd3a5e))
+* **experimental:** order filters by key ([#826](https://github.com/todoist/todoist-sdk-typescript/issues/826)) ([ae788b8](https://github.com/todoist/todoist-sdk-typescript/commit/ae788b87c739814c0a789056563b9bf11b8bf624))
+* **experimental:** order folders by key ([#825](https://github.com/todoist/todoist-sdk-typescript/issues/825)) ([337fc82](https://github.com/todoist/todoist-sdk-typescript/commit/337fc8218b00faeacb20f6f39ceb37b94f4f2992))
+* **experimental:** order labels by key in Sync ([#814](https://github.com/todoist/todoist-sdk-typescript/issues/814)) ([344c692](https://github.com/todoist/todoist-sdk-typescript/commit/344c69276249b622f6f60994cd54720cbe4c3482))
+* **sync:** add key-based day order ([#811](https://github.com/todoist/todoist-sdk-typescript/issues/811)) ([0fd23a7](https://github.com/todoist/todoist-sdk-typescript/commit/0fd23a7f6587a4e861fe405f37850b0a1ea3ed51))
+
 ## [25.0.1](https://github.com/todoist/todoist-sdk-typescript/compare/v25.0.0...v25.0.1) (2026-12-14)
 
 ### Bug Fixes
