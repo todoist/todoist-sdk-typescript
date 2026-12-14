@@ -1,4 +1,5 @@
-import { ENDPOINT_SYNC, getSyncBaseUri } from '../consts/endpoints'
+import type { ApiProfile } from '../clients/api-profile'
+import { ENDPOINT_SYNC } from '../consts/endpoints'
 import { TodoistArgumentError, TodoistSyncError } from '../types'
 import type { CustomFetch, CustomHeaders } from '../types/http'
 import {
@@ -14,7 +15,6 @@ import {
     type UpdateGoalsArgs,
 } from '../types/sync'
 import { spreadIfDefined } from '../utils/request-helpers'
-import { parseSyncResponse } from '../utils/validators'
 import { request } from './http-client'
 
 /**
@@ -29,6 +29,7 @@ export type SyncRequestContext = {
     syncApiBase: string
     customFetch?: CustomFetch
     customHeaders?: CustomHeaders
+    profile: ApiProfile
 }
 
 // An invalid Date would otherwise be sent as `null`, which the API reads as "no expiry".
@@ -161,9 +162,7 @@ export async function performSyncRequest(
         : syncRequest
     const response = await request<Record<string, unknown>>({
         httpMethod: 'POST',
-        // `syncApiBase` carries the entry point's REST version; Sync stays on API v1 for both
-        // entry points until the experimental one has its own Sync shapes.
-        baseUri: getSyncBaseUri(ctx.syncApiBase),
+        baseUri: ctx.syncApiBase,
         relativePath: ENDPOINT_SYNC,
         apiToken: ctx.authToken,
         customFetch: ctx.customFetch,
@@ -185,5 +184,5 @@ export async function performSyncRequest(
         })
     }
 
-    return parseSyncResponse(response.data)
+    return ctx.profile.syncResponse.validate(response.data)
 }
