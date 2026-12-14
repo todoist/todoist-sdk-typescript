@@ -584,7 +584,7 @@ describe('TodoistApi sync endpoint', () => {
                         },
                     ],
                 },
-                options: { method: 'POST' },
+                method: 'POST',
             })
 
             const response = await getTarget().sync({ resourceTypes: ['user_item_orders'] })
@@ -628,7 +628,7 @@ describe('TodoistApi sync endpoint', () => {
                         },
                     ],
                 },
-                options: { method: 'POST' },
+                method: 'POST',
             })
 
             await expect(
