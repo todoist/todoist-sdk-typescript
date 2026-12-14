@@ -44,7 +44,7 @@
         "check": "oxlint src .agents/scripts && oxfmt --check",
         "check:fix": "oxlint src .agents/scripts --fix && oxfmt",
         "ts-compile-check": "npx tsc -p tsconfig.typecheck.json",
-        "type-check": "npx tsc --noEmit -p tsconfig.esm.json && npx tsc --noEmit -p .agents/scripts",
+        "type-check": "npx tsc --noEmit -p tsconfig.esm.json && npx tsc --noEmit -p tsconfig.test.json && npx tsc --noEmit -p .agents/scripts",
         "audit": "npm audit --audit-level=moderate",
         "test": "vitest run",
         "test:watch": "vitest",

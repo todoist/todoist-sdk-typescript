@@ -5,7 +5,7 @@ describe('msw setup', () => {
         const error = await fetch(`${getSyncBaseUri()}projects`).catch((e: unknown) => e)
 
         expect(error).toBeInstanceOf(TypeError)
-        expect((error as TypeError).cause).toMatchObject({
+        expect((error as { cause?: unknown }).cause).toMatchObject({
             message: expect.stringContaining(
                 '[MSW] Cannot bypass a request when using the "error" strategy',
             ),

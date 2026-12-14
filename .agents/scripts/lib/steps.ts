@@ -17,6 +17,7 @@ export const VERIFY_STEPS: Step[] = [
     { name: 'lint', command: bin('oxlint'), args: ['src', '.agents/scripts'] },
     { name: 'format', command: bin('oxfmt'), args: ['--check'] },
     { name: 'types', command: bin('tsc'), args: ['--noEmit', '-p', 'tsconfig.esm.json'] },
+    { name: 'types:tests', command: bin('tsc'), args: ['--noEmit', '-p', 'tsconfig.test.json'] },
     { name: 'types:tools', command: bin('tsc'), args: ['--noEmit', '-p', '.agents/scripts'] },
     { name: 'build', command: 'npm', args: ['run', '--silent', 'build'], env: CI_ENV },
     // The build starts by deleting dist/, and the package-contents test packs the checkout, so the
@@ -44,7 +45,7 @@ export const CI_EQUIVALENTS: { run: string; steps: string[]; why?: string }[] = 
     { run: 'npm ci', steps: [], why: 'the preflight checks node_modules matches the lockfile' },
     {
         run: 'npm run integrity-checks',
-        steps: ['lint', 'format', 'types', 'types:tools', 'tests', 'build', 'attw'],
+        steps: ['lint', 'format', 'types', 'types:tests', 'types:tools', 'tests', 'build', 'attw'],
     },
     {
         run: '(website) npm ci',
