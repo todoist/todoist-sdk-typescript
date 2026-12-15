@@ -13,6 +13,17 @@ Rules lint and types can't express. Most are written in `AGENTS.md`; report wher
 - `interface` for an object shape we own, where a `type` alias would do.
 - A helper that duplicates one in `src/utils/`.
 
+## API versions
+
+Only major API versions (`v1`, `v2`) are public. A minor version (`v1.6`, `v1.12`) can break what came before it, and it includes the breaks of every earlier minor: moving from `v1` to `v1.12` takes in the changes of `v1.1` to `v1.12`. The API picks the version per request, so the SDK moves one area at a time.
+
+- `API_VERSION` holds a major version. Change it only to move the whole SDK to a new major, on purpose: every endpoint checked against it, a breaking-change PR title and the README "Migration Guide".
+- A minor version is used through its own `get…BaseUri` in `src/consts/endpoints.ts`, with a comment giving the reason, by the methods that need it.
+- Before adding one, read the changes in every minor version up to it for the endpoints that move, pin the new path in a test, and decide whether the PR title needs a `!`.
+- `src/consts/endpoints.test.ts` fails on a minor version that isn't listed yet. Add it to `REVIEWED_MINOR_VERSIONS` once reviewed.
+
+Report a minor version added without the reason comment, or without saying which breaks it brings for the endpoints that move.
+
 ## Fine
 
 - An exception documented next to the code, with the reason, such as `getUser` and `sync`, which `TodoistApi` handles itself.
