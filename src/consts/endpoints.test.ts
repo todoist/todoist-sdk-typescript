@@ -10,6 +10,7 @@ type MinorVersionUse = { file: string; version: string }
 // includes the breaks of every earlier minor. Each entry moves one area of the SDK onto one.
 const REVIEWED_MINOR_VERSIONS: MinorVersionUse[] = [
     { file: 'consts/endpoints.ts', version: 'v1.6' },
+    { file: 'consts/endpoints.ts', version: 'v1.12' },
 ]
 
 const GUIDANCE =
