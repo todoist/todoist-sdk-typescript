@@ -1,6 +1,6 @@
 {
     "name": "@todoist/sdk",
-    "version": "24.3.0",
+    "version": "25.1.0",
     "description": "The official TypeScript SDK for the Todoist REST API.",
     "author": "Doist developers",
     "repository": "https://github.com/todoist/todoist-sdk-typescript",
@@ -8,10 +8,21 @@
     "license": "MIT",
     "type": "module",
     "types": "dist/types/index.d.ts",
+    "typesVersions": {
+        "*": {
+            "experimental": [
+                "dist/types/experimental/index.d.ts"
+            ]
+        }
+    },
     "exports": {
         ".": {
             "types": "./dist/types/index.d.ts",
             "default": "./dist/esm/index.js"
+        },
+        "./experimental": {
+            "types": "./dist/types/experimental/index.d.ts",
+            "default": "./dist/esm/experimental/index.js"
         }
     },
     "publishConfig": {
@@ -33,7 +44,7 @@
         "check": "oxlint src .agents/scripts && oxfmt --check",
         "check:fix": "oxlint src .agents/scripts --fix && oxfmt",
         "ts-compile-check": "npx tsc -p tsconfig.typecheck.json",
-        "type-check": "npx tsc --noEmit -p tsconfig.esm.json && npx tsc --noEmit -p .agents/scripts",
+        "type-check": "npx tsc --noEmit -p tsconfig.esm.json && npx tsc --noEmit -p tsconfig.test.json && npx tsc --noEmit -p .agents/scripts",
         "audit": "npm audit --audit-level=moderate",
         "test": "vitest run",
         "test:watch": "vitest",
@@ -57,6 +68,7 @@
         "@doist/sdk-kmp": "0.6.0",
         "camelcase": "6.3.0",
         "emoji-regex": "10.6.0",
+        "fractional-indexing": "4.0.0",
         "ts-custom-error": "^3.2.0",
         "undici": "^7.29.0",
         "uuid": "11.1.1",

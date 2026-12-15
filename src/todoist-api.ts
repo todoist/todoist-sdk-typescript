@@ -1,4 +1,5 @@
 import { ActivityClient } from './clients/activity-client'
+import { API_PROFILE, DEFAULT_API_PROFILE, type ApiProfile } from './clients/api-profile'
 import { AppClient } from './clients/app-client'
 import { BackupClient } from './clients/backup-client'
 import { BillingClient } from './clients/billing-client'
@@ -321,7 +322,11 @@ export class TodoistApi {
         }
         this.authToken = authToken
         const opts = options || {}
-        this.syncApiBase = getSyncBaseUri(opts.baseUrl)
+        const profile = (opts as { [API_PROFILE]?: ApiProfile })[API_PROFILE] ?? DEFAULT_API_PROFILE
+        this.syncApiBase = new URL(
+            `/api/${profile.apiVersion}/`,
+            getSyncBaseUri(opts.baseUrl),
+        ).toString()
         this.customFetch = opts.customFetch
         this.customHeaders = opts.headers
 
@@ -330,6 +335,7 @@ export class TodoistApi {
             syncApiBase: this.syncApiBase,
             customFetch: this.customFetch,
             customHeaders: this.customHeaders,
+            profile,
         }
         this.taskClient = new TaskClient(clientDeps)
         this.projectClient = new ProjectClient(clientDeps)
@@ -382,16 +388,12 @@ export class TodoistApi {
      * ```
      */
     async sync(syncRequest: SyncRequest, requestId?: string): Promise<SyncResponse> {
-        return performSyncRequest(
-            {
-                authToken: this.authToken,
-                syncApiBase: this.syncApiBase,
-                customFetch: this.customFetch,
-                customHeaders: this.customHeaders,
-            },
-            syncRequest,
-            { requestId, hasSyncCommands: Boolean(syncRequest.commands?.length) },
-        )
+        // Any sub-client would do: its context carries the entry point's API profile, which this
+        // class does not keep, because a new field would change its emitted types.
+        return performSyncRequest(this.viewOptionsClient.syncContext, syncRequest, {
+            requestId,
+            hasSyncCommands: Boolean(syncRequest.commands?.length),
+        })
     }
 
     /**
@@ -1302,8 +1304,13 @@ export class TodoistApi {
     /**
      * Retrieves activity logs with optional filters.
      *
+     * `objectId` needs the object's type as the only object type in `objectEventTypes`, such as
+     * `{ objectId, objectEventTypes: 'task:' }`.
+     *
      * @param args - Optional filter parameters for activity logs.
      * @returns A promise that resolves to a paginated response of activity events.
+     * @throws TodoistArgumentError if `objectId` is given without exactly one object type in
+     * `objectEventTypes`.
      */
     async getActivityLogs(args: GetActivityLogsArgs = {}): Promise<GetActivityLogsResponse> {
         return this.activityClient.getActivityLogs(args)

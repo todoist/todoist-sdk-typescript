@@ -28,6 +28,7 @@ import {
     SyncUserSchema,
     UserSettingsSchema,
     SuggestionSchema,
+    UserItemOrderSchema,
 } from './resources'
 
 export const SyncErrorSchema = z.object({
@@ -81,6 +82,7 @@ export const SyncResponseSchema = z.looseObject({
     roleActions: z.array(z.record(z.string(), z.unknown())).optional(),
     folders: z.array(FolderSchema).optional(),
     dayOrders: z.record(z.string(), z.number()).optional(),
+    userItemOrders: z.array(UserItemOrderSchema).optional(),
     calendars: z.array(CalendarSchema).optional(),
     calendarAccounts: z.array(CalendarAccountSchema).optional(),
     suggestions: z.array(SuggestionSchema).optional(),

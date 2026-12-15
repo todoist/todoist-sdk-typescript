@@ -357,6 +357,42 @@ describe('sortTasks date handling', () => {
         ).toEqual(['new-york-11', 'los-angeles-9'])
     })
 
+    test('reads a Todoist fixed-offset account timezone', () => {
+        // 12:00 UTC is 06:00 at GMT -6:00, three hours before a floating 09:00.
+        const tasks = [
+            makeTask({ id: 'floating-9', due: due('2026-02-01T09:00:00') }),
+            makeTask({ id: 'fixed-6', due: due('2026-02-01T12:00:00Z') }),
+        ]
+
+        expect(
+            ids(
+                sortTasks(
+                    tasks,
+                    { sortedBy: 'DUE_DATE', defaultOrder: 'PRIORITY_FIRST' },
+                    { timezone: 'GMT -6:00' },
+                ),
+            ),
+        ).toEqual(['fixed-6', 'floating-9'])
+    })
+
+    test('interprets a floating time tagged with a Todoist fixed offset in that offset', () => {
+        // 09:00 at GMT -6:00 is 15:00 UTC, after a fixed 12:00 UTC.
+        const tasks = [
+            makeTask({ id: 'offset-tagged-9', due: due('2026-02-01T09:00:00', 'GMT -6:00') }),
+            makeTask({ id: 'fixed-12', due: due('2026-02-01T12:00:00Z') }),
+        ]
+
+        expect(
+            ids(
+                sortTasks(
+                    tasks,
+                    { sortedBy: 'DUE_DATE', defaultOrder: 'PRIORITY_FIRST' },
+                    { timezone: 'UTC' },
+                ),
+            ),
+        ).toEqual(['fixed-12', 'offset-tagged-9'])
+    })
+
     test('preserves fixed-time order during a repeated DST hour', () => {
         const tasks = [
             makeTask({ id: 'later-est', due: due('2026-11-01T06:15:00Z') }),

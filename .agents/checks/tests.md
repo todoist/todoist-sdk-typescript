@@ -10,8 +10,7 @@ Apply to every change that touches code or tests. The quality bar is `.agents/sk
 - A `TodoistApi` test that stubs the method or its sub-client instead of answering the request with msw, a new `vi.mock` of an internal module that holds logic, or a mock of the function under test.
 - An expected value computed by the code under test.
 - A test that reaches the real API or another outside host instead of an msw handler.
-- A type contract that rests on `@ts-expect-error` alone: no check type-checks the test files.
-- Config that runs fewer tests: `vitest.config.ts` `include`, `exclude` or `setupFiles`, the scripts in `package.json`, the steps in `.github/workflows/CI.yml`.
+- Config that runs fewer tests or type-checks fewer of them: `vitest.config.ts` `include`, `exclude` or `setupFiles`, `tsconfig.test.json`, the scripts in `package.json`, the steps in `.github/workflows/CI.yml`.
 
 ## Fine
 

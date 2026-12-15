@@ -1,3 +1,4 @@
+import type { ApiProfile } from '../clients/api-profile'
 import { ENDPOINT_SYNC } from '../consts/endpoints'
 import { TodoistArgumentError, TodoistSyncError } from '../types'
 import type { CustomFetch, CustomHeaders } from '../types/http'
@@ -14,7 +15,6 @@ import {
     type UpdateGoalsArgs,
 } from '../types/sync'
 import { spreadIfDefined } from '../utils/request-helpers'
-import { parseSyncResponse } from '../utils/validators'
 import { request } from './http-client'
 
 /**
@@ -29,6 +29,7 @@ export type SyncRequestContext = {
     syncApiBase: string
     customFetch?: CustomFetch
     customHeaders?: CustomHeaders
+    profile: ApiProfile
 }
 
 // An invalid Date would otherwise be sent as `null`, which the API reads as "no expiry".
@@ -183,5 +184,5 @@ export async function performSyncRequest(
         })
     }
 
-    return parseSyncResponse(response.data)
+    return ctx.profile.syncResponse.validate(response.data)
 }

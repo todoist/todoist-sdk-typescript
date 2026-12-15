@@ -25,7 +25,7 @@ const installationWire = {
     app_token_scopes_validated: DEFAULT_APP_INSTALLATION.appTokenScopesValidated,
     integration: {
         ...DEFAULT_APP,
-        app_token_scopes: DEFAULT_APP.appTokenScopes.join(','),
+        app_token_scopes: DEFAULT_APP.appTokenScopes?.join(',') ?? null,
     },
 }
 

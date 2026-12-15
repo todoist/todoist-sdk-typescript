@@ -1,3 +1,36 @@
+## [25.1.0](https://github.com/todoist/todoist-sdk-typescript/compare/v25.0.1...v25.1.0) (2026-12-14)
+
+### Features
+
+* add order key helpers and an ordering guide ([#812](https://github.com/todoist/todoist-sdk-typescript/issues/812)) ([c3b361d](https://github.com/todoist/todoist-sdk-typescript/commit/c3b361d985f2a21b45af3b47454b0ae851494cfa))
+* **experimental:** add an experimental entry point with key-ordered labels ([#813](https://github.com/todoist/todoist-sdk-typescript/issues/813)) ([fe414a9](https://github.com/todoist/todoist-sdk-typescript/commit/fe414a97b98e910e1b7611f96fdee0b21fcd3a5e))
+* **experimental:** order filters by key ([#826](https://github.com/todoist/todoist-sdk-typescript/issues/826)) ([ae788b8](https://github.com/todoist/todoist-sdk-typescript/commit/ae788b87c739814c0a789056563b9bf11b8bf624))
+* **experimental:** order folders by key ([#825](https://github.com/todoist/todoist-sdk-typescript/issues/825)) ([337fc82](https://github.com/todoist/todoist-sdk-typescript/commit/337fc8218b00faeacb20f6f39ceb37b94f4f2992))
+* **experimental:** order labels by key in Sync ([#814](https://github.com/todoist/todoist-sdk-typescript/issues/814)) ([344c692](https://github.com/todoist/todoist-sdk-typescript/commit/344c69276249b622f6f60994cd54720cbe4c3482))
+* **sync:** add key-based day order ([#811](https://github.com/todoist/todoist-sdk-typescript/issues/811)) ([0fd23a7](https://github.com/todoist/todoist-sdk-typescript/commit/0fd23a7f6587a4e861fe405f37850b0a1ea3ed51))
+
+## [25.0.1](https://github.com/todoist/todoist-sdk-typescript/compare/v25.0.0...v25.0.1) (2026-12-14)
+
+### Bug Fixes
+
+* accept any string in activity and insights filter types ([#830](https://github.com/todoist/todoist-sdk-typescript/issues/830)) ([92506d1](https://github.com/todoist/todoist-sdk-typescript/commit/92506d144aaabf712821c9f42df8f943c253bdb9))
+
+## [25.0.0](https://github.com/todoist/todoist-sdk-typescript/compare/v24.4.0...v25.0.0) (2026-12-14)
+
+### ⚠ BREAKING CHANGES
+
+* request activity logs from API v1.12 to keep IDs exact (#827)
+
+### Bug Fixes
+
+* request activity logs from API v1.12 to keep IDs exact ([#827](https://github.com/todoist/todoist-sdk-typescript/issues/827)) ([ab6749e](https://github.com/todoist/todoist-sdk-typescript/commit/ab6749ea296d2a433d0524b461a64ba29fe577bd))
+
+## [24.4.0](https://github.com/todoist/todoist-sdk-typescript/compare/v24.3.0...v24.4.0) (2026-12-11)
+
+### Features
+
+* add toIntlTimeZone and sort tasks in Todoist's fixed-offset time zones ([#829](https://github.com/todoist/todoist-sdk-typescript/issues/829)) ([f4c38a9](https://github.com/todoist/todoist-sdk-typescript/commit/f4c38a9d840f262b557a89ed61b01e5159608d36))
+
 ## [24.3.0](https://github.com/todoist/todoist-sdk-typescript/compare/v24.2.2...v24.3.0) (2026-12-09)
 
 ### Features

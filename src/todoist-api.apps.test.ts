@@ -36,11 +36,11 @@ const mockedUploadMultipartFile = vi.mocked(uploadMultipartFile)
  */
 const appWire = {
     ...DEFAULT_APP,
-    appTokenScopes: DEFAULT_APP.appTokenScopes.join(','),
+    appTokenScopes: DEFAULT_APP.appTokenScopes?.join(',') ?? null,
 }
 const appWithUserCountWire = {
     ...DEFAULT_APP_WITH_USER_COUNT,
-    appTokenScopes: DEFAULT_APP_WITH_USER_COUNT.appTokenScopes.join(','),
+    appTokenScopes: DEFAULT_APP_WITH_USER_COUNT.appTokenScopes?.join(',') ?? null,
 }
 
 function getTarget() {
