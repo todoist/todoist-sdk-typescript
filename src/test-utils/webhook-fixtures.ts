@@ -7,6 +7,28 @@ export function sign(body: string, secret = CLIENT_SECRET): string {
     return createHmac('sha256', secret).update(body).digest('base64')
 }
 
+/** Snake_case attribution entry: an app acting for a person. */
+export const RAW_ATTRIBUTION_ENTRY = {
+    actor: { type: 'integration', id: '2783113', name: 'Claude', avatar_url: null },
+    principal: {
+        type: 'user',
+        id: '2671355',
+        name: 'Alice',
+        avatar_url: 'https://example.com/alice.jpg',
+    },
+}
+
+/** {@link RAW_ATTRIBUTION_ENTRY} as the SDK returns it. */
+export const ATTRIBUTION_ENTRY = {
+    actor: { type: 'integration', id: '2783113', name: 'Claude', avatarUrl: null },
+    principal: {
+        type: 'user',
+        id: '2671355',
+        name: 'Alice',
+        avatarUrl: 'https://example.com/alice.jpg',
+    },
+}
+
 /**
  * Snake_case task payload matching the v1 webhook wire shape.
  */

@@ -1,4 +1,9 @@
-import { envelope, rawTask } from '../../test-utils/webhook-fixtures'
+import {
+    ATTRIBUTION_ENTRY,
+    envelope,
+    RAW_ATTRIBUTION_ENTRY,
+    rawTask,
+} from '../../test-utils/webhook-fixtures'
 import { parseWebhookPayload } from '../../utils/webhook-parser'
 
 describe('item:* payloads', () => {
@@ -22,6 +27,27 @@ describe('item:* payloads', () => {
 
         expect(payload.eventData).not.toHaveProperty('noteCount')
         expect(payload.eventData).not.toHaveProperty('completedByUid')
+    })
+
+    test('says which app added and assigned a task for whom', () => {
+        const payload = parseWebhookPayload(
+            envelope(
+                'item:added',
+                rawTask({
+                    attribution: {
+                        created: RAW_ATTRIBUTION_ENTRY,
+                        assigned: RAW_ATTRIBUTION_ENTRY,
+                        an_action_added_later: RAW_ATTRIBUTION_ENTRY,
+                    },
+                }),
+            ),
+        )
+        if (payload.eventName !== 'item:added') throw new Error('expected item:added')
+
+        expect(payload.eventData.attribution).toEqual({
+            created: ATTRIBUTION_ENTRY,
+            assigned: ATTRIBUTION_ENTRY,
+        })
     })
 
     test('item:completed parses Task eventData', () => {

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { type WebhookEvent } from '../apps/types'
+import { CommentAttributionSchema } from '../attribution/types'
 import { AttachmentSchema } from '../comments/types'
 import { TaskSchema } from '../tasks/types'
 import { BaseWebhookEnvelopeShape } from './envelope'
@@ -45,6 +46,7 @@ const WebhookCommentBaseSchema = z.object({
     uidsToNotify: z.array(z.string()).nullable(),
     reactions: z.record(z.string(), z.array(z.string())).nullable(),
     isDeleted: z.boolean(),
+    attribution: CommentAttributionSchema.optional(),
 })
 
 /**

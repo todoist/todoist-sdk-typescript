@@ -12,6 +12,7 @@ import {
     RAW_COMMENT_WITH_OPTIONALS_AS_NULL_PROJECT,
     RAW_COMMENT_WITH_OPTIONALS_AS_NULL_TASK,
 } from './test-utils/test-defaults'
+import { ATTRIBUTION_ENTRY, RAW_ATTRIBUTION_ENTRY } from './test-utils/webhook-fixtures'
 
 function getTarget() {
     return new TodoistApi(DEFAULT_AUTH_TOKEN)
@@ -61,6 +62,21 @@ describe('TodoistApi comment endpoints', () => {
             const comment = await api.getComment('1')
 
             expect(comment).toEqual(DEFAULT_COMMENT)
+        })
+
+        test('says which app posted the comment for whom', async () => {
+            server.use(
+                http.get(`${getSyncBaseUri()}${ENDPOINT_REST_COMMENTS}/:id`, () => {
+                    return HttpResponse.json({
+                        ...DEFAULT_RAW_COMMENT,
+                        attribution: { created: RAW_ATTRIBUTION_ENTRY },
+                    })
+                }),
+            )
+
+            const comment = await getTarget().getComment('1')
+
+            expect(comment.attribution).toEqual({ created: ATTRIBUTION_ENTRY })
         })
     })
 

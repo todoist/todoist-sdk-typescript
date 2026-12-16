@@ -1,4 +1,9 @@
-import { envelope, rawTask } from '../../test-utils/webhook-fixtures'
+import {
+    ATTRIBUTION_ENTRY,
+    envelope,
+    RAW_ATTRIBUTION_ENTRY,
+    rawTask,
+} from '../../test-utils/webhook-fixtures'
 import { parseWebhookPayload } from '../../utils/webhook-parser'
 
 function rawItemComment(overrides: Record<string, unknown> = {}): Record<string, unknown> {
@@ -81,6 +86,32 @@ describe('note:* payloads', () => {
         expect(payload.eventData.isDeleted).toBe(true)
         expect(payload.eventData.postedUid).toBeNull()
         expect(payload.eventData.postedAt).toBeNull()
+    })
+
+    test.each([
+        ['a task comment', rawItemComment],
+        ['a project comment', rawProjectComment],
+    ])('says which app posted %s for whom', (_, rawComment) => {
+        const payload = parseWebhookPayload(
+            envelope('note:added', rawComment({ attribution: { created: RAW_ATTRIBUTION_ENTRY } })),
+        )
+        if (payload.eventName !== 'note:added') throw new Error('expected note:added')
+
+        expect(payload.eventData.attribution).toEqual({ created: ATTRIBUTION_ENTRY })
+    })
+
+    test('accepts a comment its author posted themselves', () => {
+        const payload = parseWebhookPayload(
+            envelope(
+                'note:added',
+                rawItemComment({ attribution: {}, item: { ...rawTask(), attribution: {} } }),
+            ),
+        )
+        if (payload.eventName !== 'note:added') throw new Error('expected note:added')
+        if (!('taskId' in payload.eventData)) throw new Error('expected item comment')
+
+        expect(payload.eventData.attribution).toEqual({})
+        expect(payload.eventData.item.attribution).toEqual({})
     })
 
     test('rejects a note payload missing both itemId and projectId', () => {
