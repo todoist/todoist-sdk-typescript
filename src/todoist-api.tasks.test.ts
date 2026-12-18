@@ -21,6 +21,7 @@ import {
     DEFAULT_TASK,
     DEFAULT_TASK_ID,
 } from './test-utils/test-defaults'
+import { ATTRIBUTION_ENTRY, RAW_ATTRIBUTION_ENTRY } from './test-utils/webhook-fixtures'
 import { getTaskUrl } from './utils/url-helpers'
 
 function getTarget(baseUrl = 'https://api.todoist.com') {
@@ -420,6 +421,21 @@ describe('TodoistApi task endpoints', () => {
             const task = await api.getTask(taskId)
 
             expect(task).toEqual(DEFAULT_TASK)
+        })
+
+        test('says which app completed the task for whom', async () => {
+            server.use(
+                http.get(`${getSyncBaseUri()}${ENDPOINT_REST_TASKS}/:id`, () => {
+                    return HttpResponse.json({
+                        ...DEFAULT_TASK,
+                        attribution: { completed: RAW_ATTRIBUTION_ENTRY },
+                    })
+                }),
+            )
+
+            const task = await getTarget().getTask('123')
+
+            expect(task.attribution).toEqual({ completed: ATTRIBUTION_ENTRY })
         })
 
         test('keeps an ID with path characters inside the tasks endpoint', async () => {

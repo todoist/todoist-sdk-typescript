@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { hasUncompletablePrefix } from '../../utils/uncompletable-helpers'
 import { getTaskUrl } from '../../utils/url-helpers'
+import { TaskAttributionSchema } from '../attribution/types'
 import { CommentSchema } from '../comments/types'
 
 export const DueDateSchema = z
@@ -70,6 +71,7 @@ export const TaskSchema = z
         dayOrder: z.number().int(),
         isCollapsed: z.boolean(),
         isUncompletable: z.boolean().default(false),
+        attribution: TaskAttributionSchema.optional(),
     })
     .transform((data) => {
         // Auto-detect uncompletable status from content prefix

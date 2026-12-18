@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { CommentAttributionSchema } from '../attribution/types'
 
 /** Available file attachment upload states. */
 export const UPLOAD_STATES = ['pending', 'completed'] as const
@@ -40,6 +41,7 @@ export const RawCommentSchema = z
         uidsToNotify: z.array(z.string()).nullable(),
         reactions: z.record(z.string(), z.array(z.string())).nullable(),
         isDeleted: z.boolean(),
+        attribution: CommentAttributionSchema.optional(),
     })
     .refine(
         (data) => {
