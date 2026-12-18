@@ -338,7 +338,7 @@ describe('TodoistApi template endpoints', () => {
             expect(body).toMatchObject({ color: 30 })
         })
 
-        test('reports a curated source as todoist, however the API spells it', async () => {
+        test('rejects a template source the API no longer documents', async () => {
             server.use(
                 http.post(`${getTemplatesBaseUri()}templates/user`, () =>
                     HttpResponse.json({ ...RAW_TEMPLATE, template_source: 'doist' }),
@@ -346,14 +346,14 @@ describe('TodoistApi template endpoints', () => {
             )
             const api = getTarget()
 
-            const result = await api.saveProjectAsTemplate({
-                projectId: '123',
-                name: 'Launch plan',
-                description: '',
-                color: 'blue',
-            })
-
-            expect(result.templateSource).toBe('todoist')
+            await expect(
+                api.saveProjectAsTemplate({
+                    projectId: '123',
+                    name: 'Launch plan',
+                    description: '',
+                    color: 'blue',
+                }),
+            ).rejects.toThrow()
         })
 
         test('saves an edited draft as content, in the API names', async () => {
