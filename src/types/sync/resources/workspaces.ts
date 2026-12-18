@@ -43,7 +43,8 @@ export const SyncWorkspaceSchema = z
                 memberCount: z.number().int(),
             })
             .optional(),
-        currentTemplateCount: z.number().nullable(),
+        // Left out when the user is a guest of the workspace.
+        currentTemplateCount: z.number().nullish(),
         pendingInvitations: z.array(z.string()).nullable().optional(),
         domainName: z.string().nullish(),
         domainDiscovery: z.boolean().nullish(),

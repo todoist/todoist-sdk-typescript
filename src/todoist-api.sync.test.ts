@@ -22,6 +22,47 @@ function getTarget() {
 
 describe('TodoistApi sync endpoint', () => {
     describe('sync', () => {
+        test('reads a workspace the user is a guest of', async () => {
+            // A guest's workspace leaves out the template count and the member
+            // breakdowns, and nulls the other counts.
+            server.use(
+                http.post(`${getSyncBaseUri()}${ENDPOINT_SYNC}`, () => {
+                    return HttpResponse.json(
+                        {
+                            sync_token: 'token123',
+                            workspaces: [
+                                {
+                                    id: '1',
+                                    name: 'Partner team',
+                                    description: '',
+                                    creator_id: '2',
+                                    created_at: '2020-01-01T00:00:00Z',
+                                    is_deleted: false,
+                                    is_collapsed: false,
+                                    role: 'GUEST',
+                                    plan: 'STARTER',
+                                    invite_code: null,
+                                    is_link_sharing_enabled: null,
+                                    current_active_projects: null,
+                                    current_member_count: null,
+                                    admin_sorting_applied: false,
+                                },
+                            ],
+                        },
+                        { status: 200 },
+                    )
+                }),
+            )
+
+            const response = await getTarget().sync({
+                resourceTypes: ['workspaces'],
+                syncToken: '*',
+            })
+
+            expect(response.workspaces?.[0]).toMatchObject({ id: '1', role: 'GUEST' })
+            expect(response.workspaces?.[0].currentTemplateCount).toBeUndefined()
+        })
+
         test('returns a sync response', async () => {
             server.use(
                 http.post(`${getSyncBaseUri()}${ENDPOINT_SYNC}`, () => {
