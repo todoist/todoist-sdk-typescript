@@ -1,3 +1,9 @@
+## [25.1.1](https://github.com/todoist/todoist-sdk-typescript/compare/v25.1.0...v25.1.1) (2026-12-18)
+
+### Bug Fixes
+
+* read workspaces the user is a guest of ([#836](https://github.com/todoist/todoist-sdk-typescript/issues/836)) ([a66df36](https://github.com/todoist/todoist-sdk-typescript/commit/a66df36642a10f0ce43418f868efae3fcefe9bbf))
+
 ## [25.1.0](https://github.com/todoist/todoist-sdk-typescript/compare/v25.0.1...v25.1.0) (2026-12-14)
 
 ### Features
