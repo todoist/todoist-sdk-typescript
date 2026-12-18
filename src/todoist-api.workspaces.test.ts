@@ -719,6 +719,32 @@ describe('TodoistApi workspaces', () => {
                 plan: 'BUSINESS',
             })
         })
+
+        test('reads a workspace the user is a guest of', async () => {
+            // A guest isn't sent the invite code or the link sharing setting.
+            server.use(
+                http.get(`${getSyncBaseUri()}workspaces/12345`, () => {
+                    return HttpResponse.json(
+                        {
+                            ...mockBusinessWorkspace,
+                            role: 'GUEST',
+                            invite_code: null,
+                            is_link_sharing_enabled: null,
+                        },
+                        { status: 200 },
+                    )
+                }),
+            )
+
+            const result = await api.getWorkspace('12345')
+
+            expect(result).toMatchObject({
+                id: '12345',
+                role: 'GUEST',
+                inviteCode: null,
+                isLinkSharingEnabled: null,
+            })
+        })
     })
 
     describe('addWorkspace', () => {

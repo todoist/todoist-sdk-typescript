@@ -167,8 +167,9 @@ export const WorkspaceSchema = z
         name: z.string(),
         plan: WorkspacePlanSchema,
         role: WorkspaceRoleSchema.optional(),
-        inviteCode: z.string(),
-        isLinkSharingEnabled: z.boolean(),
+        // Both are null when the user is a guest of the workspace.
+        inviteCode: z.string().nullable(),
+        isLinkSharingEnabled: z.boolean().nullable(),
         isGuestAllowed: z.boolean(),
         limits: WorkspaceLimitsSchema.optional(),
         logoBig: z.string().nullish(),
