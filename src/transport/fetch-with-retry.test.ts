@@ -1,31 +1,21 @@
-import type { Dispatcher } from 'undici'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import type { CustomFetch, CustomFetchResponse } from '../types/http'
 import { fetchWithRetry } from './fetch-with-retry'
-import * as httpDispatcher from './http-dispatcher'
 
-// This file controls the transport directly, so opt out of the suite-wide
-// seam installed in `test-utils/msw-setup.ts`.
-vi.unmock('./http-dispatcher')
-
-// A minimal dispatcher for tests that exercise the built-in fetch path with a
-// dispatcher present but no paired undici fetch (so the global fetch is used).
-function fakeDispatcher(): Dispatcher {
-    return { dispatch() {}, close: async () => {} } as unknown as Dispatcher
-}
+// The suite's transport seam routes sdk-core's default fetch to the global
+// `fetch`, so stubbing the global `fetch` stands in for the default transport.
 
 describe('fetchWithRetry', () => {
     const originalFetch = global.fetch
 
-    afterEach(async () => {
+    afterEach(() => {
         global.fetch = originalFetch
         vi.useRealTimers()
         vi.restoreAllMocks()
         vi.clearAllMocks()
-        await httpDispatcher.resetDefaultDispatcherForTests()
     })
 
-    test('uses the default dispatcher when customFetch is not provided', async () => {
+    test('uses the default fetch when customFetch is not provided', async () => {
         const fetchMock = vi.fn<typeof fetch>()
         fetchMock.mockResolvedValue(
             new Response(JSON.stringify({ ok: true }), {
@@ -36,12 +26,6 @@ describe('fetchWithRetry', () => {
         )
         global.fetch = fetchMock
 
-        const dispatcher = fakeDispatcher()
-        vi.spyOn(httpDispatcher, 'getDefaultTransport').mockResolvedValue({
-            dispatcher,
-            fetch: undefined,
-        })
-
         const response = await fetchWithRetry<{ ok: boolean }>({
             url: 'https://api.todoist.com/api/v1/tasks',
             options: { method: 'GET' },
@@ -50,50 +34,16 @@ describe('fetchWithRetry', () => {
         expect(fetchMock).toHaveBeenCalledTimes(1)
         expect(fetchMock).toHaveBeenCalledWith(
             'https://api.todoist.com/api/v1/tasks',
-            expect.objectContaining({
-                method: 'GET',
-                dispatcher,
-            }),
+            expect.objectContaining({ method: 'GET' }),
         )
         expect(response.data).toEqual({ ok: true })
-    })
-
-    test('prefers undici’s paired fetch over the global fetch', async () => {
-        const globalFetchMock = vi.fn<typeof fetch>()
-        global.fetch = globalFetchMock
-
-        const nodeFetch = vi.fn<typeof fetch>()
-        nodeFetch.mockResolvedValue(
-            new Response(JSON.stringify({ ok: true }), {
-                status: 200,
-                statusText: 'OK',
-                headers: { 'content-type': 'application/json' },
-            }),
-        )
-        const dispatcher = fakeDispatcher()
-        vi.spyOn(httpDispatcher, 'getDefaultTransport').mockResolvedValue({
-            dispatcher,
-            fetch: nodeFetch as unknown as typeof import('undici').fetch,
-        })
-
-        const response = await fetchWithRetry<{ ok: boolean }>({
-            url: 'https://api.todoist.com/api/v1/tasks',
-            options: { method: 'GET' },
-        })
-
-        expect(nodeFetch).toHaveBeenCalledWith(
-            'https://api.todoist.com/api/v1/tasks',
-            expect.objectContaining({ method: 'GET', dispatcher }),
-        )
-        expect(globalFetchMock).not.toHaveBeenCalled()
-        expect(response.data).toEqual({ ok: true })
+        expect(response.headers).toEqual({ 'content-type': 'application/json' })
     })
 
     test('prefers customFetch over the built-in fetch path', async () => {
         const fetchMock = vi.fn<typeof fetch>()
         global.fetch = fetchMock
 
-        const getDefaultTransportSpy = vi.spyOn(httpDispatcher, 'getDefaultTransport')
         const customFetch = vi.fn<CustomFetch>()
         customFetch.mockResolvedValue(createResponse('{"ok":true}'))
 
@@ -107,7 +57,6 @@ describe('fetchWithRetry', () => {
             customFetch,
         })
 
-        expect(getDefaultTransportSpy).not.toHaveBeenCalled()
         expect(customFetch).toHaveBeenCalledTimes(1)
         expect(customFetch).toHaveBeenCalledWith(
             'https://api.todoist.com/api/v1/tasks',
@@ -171,11 +120,6 @@ describe('fetchWithRetry', () => {
             )
         global.fetch = fetchMock
 
-        vi.spyOn(httpDispatcher, 'getDefaultTransport').mockResolvedValue({
-            dispatcher: fakeDispatcher(),
-            fetch: undefined,
-        })
-
         const requestPromise = fetchWithRetry<{ ok: boolean }>({
             url: 'https://api.todoist.com/api/v1/tasks',
             options: { method: 'GET', timeout: 20 },
@@ -193,7 +137,7 @@ describe('fetchWithRetry', () => {
         expect(response.data).toEqual({ ok: true })
     })
 
-    test('aborts built-in fetch requests when the timeout is reached', async () => {
+    test('aborts default fetch requests when the timeout is reached', async () => {
         vi.useFakeTimers()
 
         const fetchMock = vi.fn<typeof fetch>()
@@ -216,32 +160,44 @@ describe('fetchWithRetry', () => {
         )
         global.fetch = fetchMock
 
-        const dispatcher = fakeDispatcher()
-        const getDefaultTransportSpy = vi
-            .spyOn(httpDispatcher, 'getDefaultTransport')
-            .mockResolvedValue({ dispatcher, fetch: undefined })
-
         const requestPromise = fetchWithRetry({
             url: 'https://api.todoist.com/api/v1/tasks',
             options: { method: 'GET', timeout: 20 },
             retryConfig: { retries: 0 },
         })
         const requestExpectation = expect(requestPromise).rejects.toThrow(
-            'Request timeout after 20ms',
+            'Request timed out after 20ms',
         )
 
         await vi.advanceTimersByTimeAsync(20)
 
         await requestExpectation
 
-        expect(getDefaultTransportSpy).toHaveBeenCalled()
         expect(fetchMock).toHaveBeenCalledWith(
             'https://api.todoist.com/api/v1/tasks',
-            expect.objectContaining({
-                dispatcher,
-                signal: expect.any(AbortSignal),
-            }),
+            expect.objectContaining({ signal: expect.any(AbortSignal) }),
         )
+    })
+
+    test('times out a customFetch that ignores its signal', async () => {
+        vi.useFakeTimers()
+
+        // Never settles, and never looks at the signal it's given.
+        const customFetch = vi.fn<CustomFetch>(() => new Promise<CustomFetchResponse>(() => {}))
+
+        const requestPromise = fetchWithRetry({
+            url: 'https://api.todoist.com/api/v1/tasks',
+            options: { method: 'GET', timeout: 20 },
+            retryConfig: { retries: 0 },
+            customFetch,
+        })
+        const requestExpectation = expect(requestPromise).rejects.toThrow(
+            'Request timed out after 20ms',
+        )
+
+        await vi.advanceTimersByTimeAsync(20)
+
+        await requestExpectation
     })
 
     test('returns raw text when the response body is not JSON', async () => {
