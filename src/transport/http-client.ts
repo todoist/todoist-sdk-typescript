@@ -1,12 +1,16 @@
-import { v4 as uuidv4 } from 'uuid'
+import { buildHeaders, resolveRequestId, serializeQuery } from '@todoist/sdk-core'
 import { TodoistRequestError } from '../types/errors'
 import type { CustomFetch, CustomHeaders, HttpMethod, HttpResponse } from '../types/http'
 import { isHttpError, isNetworkError } from '../types/http'
 import { camelCaseKeys, snakeCaseKeys } from '../utils/case-conversion'
-import { mergeHeaders, resolveCustomHeaders } from '../utils/headers'
 import { fetchWithRetry } from './fetch-with-retry'
 
-const API_BASE_URI_PATTERN = /\/api\/v1(\.\d+)?\//
+/**
+ * A generated `X-Request-Id` goes with every `POST` except to the REST API,
+ * whose CORS rules don't allow the header on any version (`/api/v1/`,
+ * `/api/v1.6/`).
+ */
+const REQUEST_ID_POLICY = { methods: ['POST'], skip: [/\/api\/v1(\.\d+)?\//] } as const
 
 type GetTodoistRequestErrorArgs = {
     error: Error
@@ -41,35 +45,13 @@ type RequestArgs = {
     opaqueKeyMaps?: ReadonlySet<string>
 }
 
-export function paramsSerializer(params: Record<string, unknown>) {
-    const qs = new URLSearchParams()
-
-    Object.keys(params).forEach((key) => {
-        const value = params[key]
-        if (value !== null && value !== undefined) {
-            if (Array.isArray(value)) {
-                qs.append(key, JSON.stringify(value))
-            } else if (
-                typeof value === 'string' ||
-                typeof value === 'number' ||
-                typeof value === 'boolean'
-            ) {
-                qs.append(key, String(value))
-            } else {
-                qs.append(key, JSON.stringify(value))
-            }
-        }
-    })
-
-    return qs.toString()
+/** The Todoist API reads an array in a query string as JSON (`ids=["a","b"]`). */
+export function paramsSerializer(params: Record<string, unknown>): string {
+    return serializeQuery(params, { arrayFormat: 'json' })
 }
 
 const defaultHeaders = {
     'Content-Type': 'application/json',
-}
-
-function getAuthHeader(apiKey: string) {
-    return `Bearer ${apiKey}`
 }
 
 function getRetryDelay(retryCount: number) {
@@ -106,15 +88,13 @@ export function toTodoistRequestError(error: unknown, originalStack?: Error): Er
 
 function getRequestConfiguration(args: GetRequestConfigurationArgs) {
     const { baseURL, apiToken, requestId, customHeaders } = args
-    const authHeader = apiToken ? { Authorization: getAuthHeader(apiToken) } : undefined
-    const requestIdHeader = requestId ? { 'X-Request-Id': requestId } : undefined
     // Custom headers sit below auth and request id so they can never replace them.
-    const headers = mergeHeaders(
-        defaultHeaders,
-        resolveCustomHeaders(customHeaders),
-        authHeader,
-        requestIdHeader,
-    )
+    const headers = buildHeaders({
+        defaults: defaultHeaders,
+        custom: customHeaders,
+        authToken: apiToken || undefined,
+        requestId: requestId || undefined,
+    })
 
     return { baseURL, headers }
 }
@@ -156,14 +136,15 @@ export async function request<T>(args: RequestArgs): Promise<HttpResponse<T>> {
     const originalStack = new Error()
 
     try {
-        let requestId = initialRequestId
-        // The API's CORS doesn't allow a request id, on any version (/api/v1/, /api/v1.6/)
-        if (httpMethod === 'POST' && !requestId && !API_BASE_URI_PATTERN.test(baseUri)) {
-            requestId = uuidv4()
-        }
+        const url = `${baseUri}${relativePath}`
+        const requestId = resolveRequestId({
+            method: httpMethod,
+            url,
+            requestId: initialRequestId || undefined,
+            policy: REQUEST_ID_POLICY,
+        })
 
         const config = getHttpClientConfig({ baseURL: baseUri, apiToken, requestId, customHeaders })
-        const url = `${baseUri}${relativePath}`
 
         const fetchOptions: RequestInit & { timeout?: number } = {
             method: httpMethod,

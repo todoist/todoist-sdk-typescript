@@ -1,24 +1,49 @@
-import { CustomError } from 'ts-custom-error'
+import { ApiRequestError, ArgumentError } from '@todoist/sdk-core'
 import type { SyncError, SyncResponse } from './sync/response'
 
-const authenticationErrorCodes = [401, 403]
+/** What a {@link TodoistRequestError} carries besides its message. */
+export type TodoistRequestErrorInit = {
+    /** The response's HTTP status. Absent when no response arrived. */
+    httpStatusCode?: number
+    /** The response body: parsed JSON, the raw text, or `undefined` when it was empty. */
+    responseData?: unknown
+    /**
+     * The response's headers, when the API answered: the error reads its
+     * `requestId` and `retryAfterMs` from them.
+     */
+    headers?: Headers
+    /** The failure this error reports, such as the connection error it wraps. */
+    cause?: unknown
+}
 
-export class TodoistRequestError extends CustomError {
+/**
+ * Every failure a Todoist request reports: a non-2xx status, or a request that
+ * got no response. An `ApiRequestError` from `@todoist/sdk-core`, which also
+ * gives it `headers`, `requestId` (from the response's `X-Request-Id`),
+ * `retryAfterMs` (from a `Retry-After` header), `isRateLimitError()` and `cause`.
+ */
+export class TodoistRequestError extends ApiRequestError {
+    // Writable, as they were before this class extended `ApiRequestError`,
+    // whose own are `readonly`.
+    declare public httpStatusCode?: number
+    declare public responseData?: unknown
+
+    public constructor(message: string, init?: TodoistRequestErrorInit)
+    /** @deprecated Pass the status and body in a {@link TodoistRequestErrorInit}. */
+    public constructor(message: string, httpStatusCode?: number, responseData?: unknown)
     public constructor(
-        public message: string,
-        public httpStatusCode?: number,
-        public responseData?: unknown,
+        message: string,
+        initOrStatus?: TodoistRequestErrorInit | number,
+        responseData?: unknown,
     ) {
-        super(message)
-        Object.defineProperty(this, 'name', { value: 'TodoistRequestError' })
-    }
-
-    isAuthenticationError = (): boolean => {
-        if (!this.httpStatusCode) {
-            return false
-        }
-
-        return authenticationErrorCodes.includes(this.httpStatusCode)
+        // `null` is an object too, and a JavaScript caller of the positional
+        // form may pass it for a missing status.
+        const init =
+            typeof initOrStatus === 'object' && initOrStatus !== null
+                ? initOrStatus
+                : { httpStatusCode: initOrStatus ?? undefined, responseData }
+        super(message, init)
+        this.name = 'TodoistRequestError'
     }
 }
 
@@ -41,16 +66,23 @@ export class TodoistSyncError extends TodoistRequestError {
         firstFailure: SyncError,
         { syncStatus, tempIdMapping }: Pick<TodoistSyncError, 'syncStatus' | 'tempIdMapping'>,
     ) {
-        super(firstFailure.error, firstFailure.httpCode, firstFailure.errorExtra)
-        Object.defineProperty(this, 'name', { value: 'TodoistSyncError' })
+        super(firstFailure.error, {
+            httpStatusCode: firstFailure.httpCode,
+            responseData: firstFailure.errorExtra,
+        })
+        this.name = 'TodoistSyncError'
         this.syncStatus = syncStatus
         this.tempIdMapping = tempIdMapping
     }
 }
 
-export class TodoistArgumentError extends CustomError {
-    public constructor(public message: string) {
+/**
+ * Input the SDK rejected before sending a request. An `ArgumentError` from
+ * `@todoist/sdk-core`.
+ */
+export class TodoistArgumentError extends ArgumentError {
+    public constructor(message: string) {
         super(message)
-        Object.defineProperty(this, 'name', { value: 'TodoistArgumentError' })
+        this.name = 'TodoistArgumentError'
     }
 }
