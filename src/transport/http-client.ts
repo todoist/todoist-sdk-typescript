@@ -1,7 +1,7 @@
 import { buildHeaders, resolveRequestId, serializeQuery } from '@todoist/sdk-core'
 import { TodoistRequestError } from '../types/errors'
 import type { CustomFetch, CustomHeaders, HttpMethod, HttpResponse } from '../types/http'
-import { isHttpError, isNetworkError } from '../types/http'
+import { isHttpError } from '../types/http'
 import { camelCaseKeys, snakeCaseKeys } from '../utils/case-conversion'
 import { fetchWithRetry } from './fetch-with-retry'
 
@@ -54,13 +54,11 @@ const defaultHeaders = {
     'Content-Type': 'application/json',
 }
 
-function getRetryDelay(retryCount: number) {
-    return retryCount === 1 ? 0 : 500
-}
-
 function getTodoistRequestError(args: GetTodoistRequestErrorArgs): TodoistRequestError {
     const { error, originalStack } = args
-    const requestError = new TodoistRequestError(error.message)
+    // The failure as `cause`, so that `isNetworkError` still recognises an
+    // sdk-core `NetworkError` through this error.
+    const requestError = new TodoistRequestError(error.message, { cause: error })
 
     requestError.stack = originalStack ? originalStack.stack : error.stack
 
@@ -105,12 +103,7 @@ function getHttpClientConfig(args: GetHttpClientArgs) {
 
     return {
         ...configuration,
-        timeout: 30000, // 30 second timeout
-        retry: {
-            retries: 3,
-            retryCondition: isNetworkError,
-            retryDelay: getRetryDelay,
-        },
+        timeout: 30000, // 30 second timeout per attempt
     }
 }
 
@@ -189,7 +182,6 @@ export async function request<T>(args: RequestArgs): Promise<HttpResponse<T>> {
         const response = await fetchWithRetry<T>({
             url: finalUrl,
             options: fetchOptions,
-            retryConfig: config.retry,
             customFetch,
         })
 
