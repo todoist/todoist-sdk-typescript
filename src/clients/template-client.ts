@@ -3,7 +3,6 @@ import {
     ENDPOINT_REST_PROJECTS,
     ENDPOINT_REST_PROJECTS_IMPORT,
     ENDPOINT_REST_TEMPLATES_FILE,
-    ENDPOINT_REST_TEMPLATES_URL,
     ENDPOINT_REST_TEMPLATES_PREVIEW,
     ENDPOINT_REST_TEMPLATES,
     ENDPOINT_REST_TEMPLATES_CATEGORIES,
@@ -34,8 +33,6 @@ import type {
     GetTemplatesByIdsArgs,
     GetTemplatesResponse,
     ExportProjectAsCsvArgs,
-    ExportTemplateUrlArgs,
-    ExportTemplateUrlResponse,
     ImportTemplateFromIdArgs,
     ImportCsvIntoProjectArgs,
     ImportTemplateResponse,
@@ -88,19 +85,6 @@ export class TemplateClient extends BaseClient {
             payload: args,
         })
         return response.data
-    }
-
-    async exportTemplateAsUrl(args: ExportTemplateUrlArgs): Promise<ExportTemplateUrlResponse> {
-        const { data } = await request<ExportTemplateUrlResponse>({
-            httpMethod: 'GET',
-            baseUri: this.syncApiBase,
-            relativePath: ENDPOINT_REST_TEMPLATES_URL,
-            apiToken: this.authToken,
-            customFetch: this.customFetch,
-            customHeaders: this.customHeaders,
-            payload: args,
-        })
-        return data
     }
 
     async addProjectFromCsv(
