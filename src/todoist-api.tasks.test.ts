@@ -590,6 +590,26 @@ describe('TodoistApi task endpoints', () => {
             expect(params.has('projectId')).toBe(false)
         })
 
+        test('sends the IDs from parsed JSON that sets constructor', async () => {
+            let capturedUrl = ''
+            server.use(
+                http.get(`${getSyncBaseUri()}${ENDPOINT_REST_TASKS_FILTER}`, ({ request }) => {
+                    capturedUrl = request.url
+                    return HttpResponse.json({ results: [], nextCursor: null }, { status: 200 })
+                }),
+            )
+            // A copy keeps its own `constructor` key, which stops the keys being snake-cased.
+            const args: GetTasksByFilterArgs = JSON.parse(
+                '{"constructor": null, "query": "p1", "projectId": "project-id"}',
+            )
+
+            await getTarget().getTasksByFilter(args)
+
+            const params = new URL(capturedUrl).searchParams
+            expect(params.get('project_id')).toBe('project-id')
+            expect(params.has('projectId')).toBe(false)
+        })
+
         test('validates task array in response', async () => {
             const invalidTask = { ...DEFAULT_TASK, due: '2020-01-31' }
             server.use(
