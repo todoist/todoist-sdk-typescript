@@ -50,6 +50,12 @@ export type GetTasksArgs = {
 export type GetTasksByFilterArgs = {
     query: string
     lang?: string
+    /** Keep only matches in this project, at any depth, not in its sub-projects. */
+    projectId?: string
+    /** Keep only matches in this section, at any depth. */
+    sectionId?: string
+    /** Keep only matches that are direct sub-tasks of this task. */
+    parentId?: string
     cursor?: string | null
     limit?: number
 }

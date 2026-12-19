@@ -468,7 +468,9 @@ export class TodoistApi {
     /**
      * Retrieves tasks filtered by a filter string.
      *
-     * @param args - Parameters for filtering tasks, including the query string and optional language.
+     * @param args - Parameters for filtering tasks: the query string, an optional language, and
+     * optional `projectId`, `sectionId` and `parentId`, which narrow the matches together (see
+     * {@link GetTasksByFilterArgs}).
      * @returns A promise that resolves to a paginated response of tasks.
      */
     async getTasksByFilter(args: GetTasksByFilterArgs): Promise<GetTasksResponse> {
