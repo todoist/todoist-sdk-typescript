@@ -1,3 +1,9 @@
+## [25.2.0](https://github.com/todoist/todoist-sdk-typescript/compare/v25.1.1...v25.2.0) (2026-12-19)
+
+### Features
+
+* Narrow getTasksByFilter to a project, section or parent ([#837](https://github.com/todoist/todoist-sdk-typescript/issues/837)) ([fc42387](https://github.com/todoist/todoist-sdk-typescript/commit/fc423875a1225e6fb19b15bea652c39026d56d47))
+
 ## [25.1.1](https://github.com/todoist/todoist-sdk-typescript/compare/v25.1.0...v25.1.1) (2026-12-18)
 
 ### Bug Fixes
