@@ -141,7 +141,7 @@ describe('TodoistApi app management endpoints', () => {
             mockApiResponse({
                 endpoint: `${getApiRootBaseUri()}${getAppEndpoint(DEFAULT_APP_ID)}`,
                 data: { ...appWithUserCountWire, clientType: 'public' },
-                options: { method: 'POST' },
+                method: 'POST',
             })
             const app = await getTarget().updateApp(DEFAULT_APP_ID, { clientType: 'public' })
             expect(getLastRequest()?.body).toEqual({ client_type: 'public' })
@@ -156,7 +156,7 @@ describe('TodoistApi app management endpoints', () => {
             mockApiResponse({
                 endpoint: `${getApiRootBaseUri()}${getAppEndpoint(DEFAULT_APP_ID)}`,
                 data: { ...appWithUserCountWire, clientType },
-                options: { method: 'POST' },
+                method: 'POST',
             })
             await expect(
                 getTarget().updateApp(DEFAULT_APP_ID, { clientType: 'public' }),

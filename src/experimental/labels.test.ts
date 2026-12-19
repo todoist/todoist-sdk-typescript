@@ -91,7 +91,7 @@ describe('experimental TodoistApi label endpoints', () => {
             mockApiResponse({
                 endpoint: `${API_V1_11}${ENDPOINT_REST_LABELS}`,
                 data: RAW_LABEL,
-                options: { method: 'POST' },
+                method: 'POST',
             })
 
             const label = await getTarget().addLabel({ name: 'Work', orderKey: 'a1V' })
@@ -106,7 +106,7 @@ describe('experimental TodoistApi label endpoints', () => {
             mockApiResponse({
                 endpoint: `${API_V1_11}${ENDPOINT_REST_LABELS}/123`,
                 data: RAW_LABEL,
-                options: { method: 'POST' },
+                method: 'POST',
             })
 
             await getTarget().updateLabel('123', { orderKey: 'a1V' })

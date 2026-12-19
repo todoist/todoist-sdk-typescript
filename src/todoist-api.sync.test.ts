@@ -159,7 +159,7 @@ describe('TodoistApi sync endpoint', () => {
                             next: { activity_log: !activityLog, activity_log_limit: 90 },
                         },
                     },
-                    options: { method: 'POST' },
+                    method: 'POST',
                 })
 
                 const response = await getTarget().sync({
@@ -180,7 +180,7 @@ describe('TodoistApi sync endpoint', () => {
                 data: {
                     user_plan_limits: { current: { activity_log: 1 }, next: null },
                 },
-                options: { method: 'POST' },
+                method: 'POST',
             })
 
             await expect(
@@ -207,7 +207,7 @@ describe('TodoistApi sync endpoint', () => {
                             quick_add: { labels_shown: true, features: [] },
                         },
                     },
-                    options: { method: 'POST' },
+                    method: 'POST',
                 })
 
                 const response = await getTarget().sync({
@@ -360,7 +360,7 @@ describe('TodoistApi sync endpoint', () => {
             mockApiResponse({
                 endpoint: `${getSyncBaseUri()}${ENDPOINT_SYNC}`,
                 data,
-                options: { method: 'POST' },
+                method: 'POST',
             })
         }
 
@@ -472,7 +472,7 @@ describe('TodoistApi sync endpoint', () => {
                         { project_id: 'p1', property_settings: propertySettings },
                     ],
                 },
-                options: { method: 'POST' },
+                method: 'POST',
             })
 
             const response = await getTarget().sync({
@@ -584,7 +584,7 @@ describe('TodoistApi sync endpoint', () => {
                         },
                     ],
                 },
-                options: { method: 'POST' },
+                method: 'POST',
             })
 
             const response = await getTarget().sync({ resourceTypes: ['user_item_orders'] })
@@ -628,7 +628,7 @@ describe('TodoistApi sync endpoint', () => {
                         },
                     ],
                 },
-                options: { method: 'POST' },
+                method: 'POST',
             })
 
             await expect(
