@@ -99,7 +99,9 @@ export class TaskClient extends BaseClient {
             apiToken: this.authToken,
             customFetch: this.customFetch,
             customHeaders: this.customHeaders,
-            payload: args,
+            // A plain copy, so the IDs are snake-cased even when args has no prototype.
+            // The API ignores a parameter it doesn't know, which would widen the search.
+            payload: { ...args },
         })
 
         return {

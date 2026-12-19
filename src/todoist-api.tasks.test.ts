@@ -21,6 +21,7 @@ import {
     DEFAULT_TASK,
     DEFAULT_TASK_ID,
 } from './test-utils/test-defaults'
+import type { GetTasksByFilterArgs } from './types/tasks/requests'
 import { getTaskUrl } from './utils/url-helpers'
 
 function getTarget(baseUrl = 'https://api.todoist.com') {
@@ -548,6 +549,26 @@ describe('TodoistApi task endpoints', () => {
             expect(params.get('project_id')).toBe('project-id')
             expect(params.get('section_id')).toBe('section-id')
             expect(params.get('parent_id')).toBe('parent-id')
+        })
+
+        test('sends the IDs from an object without a prototype, as parseArgs returns', async () => {
+            let capturedUrl = ''
+            server.use(
+                http.get(`${getSyncBaseUri()}${ENDPOINT_REST_TASKS_FILTER}`, ({ request }) => {
+                    capturedUrl = request.url
+                    return HttpResponse.json({ results: [], nextCursor: null }, { status: 200 })
+                }),
+            )
+            const args: GetTasksByFilterArgs = Object.assign(Object.create(null), {
+                query: 'p1',
+                projectId: 'project-id',
+            })
+
+            await getTarget().getTasksByFilter(args)
+
+            const params = new URL(capturedUrl).searchParams
+            expect(params.get('project_id')).toBe('project-id')
+            expect(params.has('projectId')).toBe(false)
         })
 
         test('validates task array in response', async () => {
