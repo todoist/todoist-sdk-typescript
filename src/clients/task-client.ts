@@ -90,6 +90,7 @@ export class TaskClient extends BaseClient {
     }
 
     async getTasksByFilter(args: GetTasksByFilterArgs): Promise<GetTasksResponse> {
+        const { query, lang, projectId, sectionId, parentId, cursor, limit } = args
         const {
             data: { results, nextCursor },
         } = await request<GetTasksResponse>({
@@ -99,9 +100,10 @@ export class TaskClient extends BaseClient {
             apiToken: this.authToken,
             customFetch: this.customFetch,
             customHeaders: this.customHeaders,
-            // A plain copy, so the IDs are snake-cased even when args has no prototype.
-            // The API ignores a parameter it doesn't know, which would widen the search.
-            payload: { ...args },
+            // Named one by one into a plain object, so the IDs are snake-cased whatever
+            // prototype args has. The API ignores a parameter it doesn't know, which would
+            // widen the search to every project.
+            payload: { query, lang, projectId, sectionId, parentId, cursor, limit },
         })
 
         return {

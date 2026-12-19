@@ -571,6 +571,25 @@ describe('TodoistApi task endpoints', () => {
             expect(params.has('projectId')).toBe(false)
         })
 
+        test('sends the IDs from parsed JSON that sets __proto__', async () => {
+            let capturedUrl = ''
+            server.use(
+                http.get(`${getSyncBaseUri()}${ENDPOINT_REST_TASKS_FILTER}`, ({ request }) => {
+                    capturedUrl = request.url
+                    return HttpResponse.json({ results: [], nextCursor: null }, { status: 200 })
+                }),
+            )
+            const args: GetTasksByFilterArgs = JSON.parse(
+                '{"__proto__": null, "query": "p1", "projectId": "project-id"}',
+            )
+
+            await getTarget().getTasksByFilter(args)
+
+            const params = new URL(capturedUrl).searchParams
+            expect(params.get('project_id')).toBe('project-id')
+            expect(params.has('projectId')).toBe(false)
+        })
+
         test('validates task array in response', async () => {
             const invalidTask = { ...DEFAULT_TASK, due: '2020-01-31' }
             server.use(
