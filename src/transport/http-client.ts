@@ -1,9 +1,10 @@
-import { buildHeaders, resolveRequestId, serializeQuery } from '@todoist/sdk-core'
+import { createApiClient, type ApiRequestError } from '@todoist/sdk-core'
 import { TodoistRequestError } from '../types/errors'
 import type { CustomFetch, CustomHeaders, HttpMethod, HttpResponse } from '../types/http'
 import { isHttpError } from '../types/http'
-import { camelCaseKeys, snakeCaseKeys } from '../utils/case-conversion'
-import { fetchWithRetry } from './fetch-with-retry'
+import { VERBATIM_FIELDS } from '../utils/case-conversion'
+import { headersToRecord } from '../utils/headers'
+import { resolveFetch } from './default-fetch'
 
 /**
  * A generated `X-Request-Id` goes with every `POST` except to the REST API,
@@ -12,62 +13,33 @@ import { fetchWithRetry } from './fetch-with-retry'
  */
 const REQUEST_ID_POLICY = { methods: ['POST'], skip: [/\/api\/v1(\.\d+)?\//] } as const
 
-type GetTodoistRequestErrorArgs = {
-    error: Error
-    originalStack?: Error
-}
-
-type GetRequestConfigurationArgs = {
-    baseURL: string
-    apiToken?: string
-    requestId?: string
-    customHeaders?: CustomHeaders
-}
-
-type GetHttpClientArgs = {
-    baseURL: string
-    apiToken?: string
-    requestId?: string
-    customHeaders?: CustomHeaders
-}
+const REQUEST_TIMEOUT_MS = 30_000
 
 type RequestArgs = {
     httpMethod: HttpMethod
     baseUri: string
     relativePath: string
     apiToken?: string
+    /**
+     * The JSON body, or for a `GET` the query parameters, with its keys
+     * converted to snake_case. An array in a query string goes as JSON.
+     */
     payload?: Record<string, unknown>
     requestId?: string
-    hasSyncCommands?: boolean
     customHeaders?: CustomHeaders
     customFetch?: CustomFetch
     /** Top-level response fields whose map keys are identifiers, left out of camel-casing. */
     opaqueKeyMaps?: ReadonlySet<string>
 }
 
-/** The Todoist API reads an array in a query string as JSON (`ids=["a","b"]`). */
-export function paramsSerializer(params: Record<string, unknown>): string {
-    return serializeQuery(params, { arrayFormat: 'json' })
-}
-
-const defaultHeaders = {
-    'Content-Type': 'application/json',
-}
-
-function getTodoistRequestError(args: GetTodoistRequestErrorArgs): TodoistRequestError {
-    const { error, originalStack } = args
-    // The failure as `cause`, so that `isNetworkError` still recognises an
-    // sdk-core `NetworkError` through this error.
-    const requestError = new TodoistRequestError(error.message, { cause: error })
-
-    requestError.stack = originalStack ? originalStack.stack : error.stack
-
-    if (isHttpError(error)) {
-        requestError.httpStatusCode = error.status
-        requestError.responseData = error.data
-    }
-
-    return requestError
+/** sdk-core's error for a request, as the {@link TodoistRequestError} callers get. */
+export function toTodoistError(error: ApiRequestError): TodoistRequestError {
+    return new TodoistRequestError(error.message, {
+        httpStatusCode: error.httpStatusCode,
+        responseData: error.responseData,
+        headers: error.headers,
+        cause: error,
+    })
 }
 
 /**
@@ -81,36 +53,36 @@ export function toTodoistRequestError(error: unknown, originalStack?: Error): Er
         return new Error('An unknown error occurred during the request')
     }
 
-    return getTodoistRequestError({ error, originalStack })
-}
-
-function getRequestConfiguration(args: GetRequestConfigurationArgs) {
-    const { baseURL, apiToken, requestId, customHeaders } = args
-    // Custom headers sit below auth and request id so they can never replace them.
-    const headers = buildHeaders({
-        defaults: defaultHeaders,
-        custom: customHeaders,
-        authToken: apiToken || undefined,
-        requestId: requestId || undefined,
-    })
-
-    return { baseURL, headers }
-}
-
-function getHttpClientConfig(args: GetHttpClientArgs) {
-    const { baseURL, apiToken, requestId, customHeaders } = args
-    const configuration = getRequestConfiguration({ baseURL, apiToken, requestId, customHeaders })
-
-    return {
-        ...configuration,
-        timeout: 30000, // 30 second timeout per attempt
-    }
+    const requestError =
+        error instanceof TodoistRequestError
+            ? error
+            : // The failure as `cause`, so that `isNetworkError` still recognises
+              // an sdk-core `NetworkError` through this error.
+              new TodoistRequestError(error.message, {
+                  ...(isHttpError(error)
+                      ? { httpStatusCode: error.status, responseData: error.data }
+                      : {}),
+                  cause: error,
+              })
+    requestError.stack = originalStack ? originalStack.stack : error.stack
+    return requestError
 }
 
 export function isSuccess(response: HttpResponse): boolean {
     return response.status >= 200 && response.status < 300
 }
 
+/**
+ * Sends a request through sdk-core's API client: the bearer token, an
+ * `X-Request-Id` generated for a `POST` outside `/api/v1/` unless the caller
+ * gave one, the payload in snake_case as a JSON body or, for a `GET`, as query
+ * parameters, a 30 second timeout per attempt and sdk-core's retries. Resolves
+ * with the body in camelCase.
+ *
+ * Every failure rejects with a {@link TodoistRequestError}: an error status with
+ * its status, body (as the API sent it) and headers, and a request that got no
+ * response with sdk-core's `NetworkError` as its `cause`.
+ */
 export async function request<T>(args: RequestArgs): Promise<HttpResponse<T>> {
     const {
         httpMethod,
@@ -118,8 +90,7 @@ export async function request<T>(args: RequestArgs): Promise<HttpResponse<T>> {
         relativePath,
         apiToken,
         payload,
-        requestId: initialRequestId,
-        hasSyncCommands,
+        requestId,
         customHeaders,
         customFetch,
         opaqueKeyMaps,
@@ -128,66 +99,37 @@ export async function request<T>(args: RequestArgs): Promise<HttpResponse<T>> {
     // Capture original stack for better error reporting
     const originalStack = new Error()
 
+    const client = createApiClient({
+        baseUrl: baseUri,
+        token: apiToken || undefined,
+        fetch: resolveFetch(customFetch),
+        timeout: REQUEST_TIMEOUT_MS,
+        keyCase: 'snake_case',
+        verbatimKeys: VERBATIM_FIELDS,
+        // The Todoist API reads an array in a query string as JSON (`ids=["a","b"]`).
+        arrayFormat: 'json',
+        headers: customHeaders,
+        requestIds: REQUEST_ID_POLICY,
+        createError: toTodoistError,
+    })
+
     try {
-        const url = `${baseUri}${relativePath}`
-        const requestId = resolveRequestId({
+        const response = await client.requestWithResponse<T>({
             method: httpMethod,
-            url,
-            requestId: initialRequestId || undefined,
-            policy: REQUEST_ID_POLICY,
+            path: relativePath,
+            query: httpMethod === 'GET' ? payload : undefined,
+            // The Todoist API takes a body on some DELETE endpoints too.
+            body: httpMethod === 'GET' ? undefined : payload,
+            requestId: requestId || undefined,
+            opaqueKeyMaps,
         })
-
-        const config = getHttpClientConfig({ baseURL: baseUri, apiToken, requestId, customHeaders })
-
-        const fetchOptions: RequestInit & { timeout?: number } = {
-            method: httpMethod,
-            headers: config.headers,
-            timeout: config.timeout,
+        return {
+            data: response.data,
+            status: response.status,
+            // sdk-core doesn't pass the status text on, and nothing reads it.
+            statusText: '',
+            headers: headersToRecord(response.headers),
         }
-
-        let finalUrl = url
-
-        switch (httpMethod) {
-            case 'GET':
-                // For GET requests, add query parameters to URL
-                if (payload) {
-                    // Convert payload from camelCase to snake_case
-                    const convertedPayload = snakeCaseKeys(payload)
-                    const queryString = paramsSerializer(convertedPayload)
-                    if (queryString) {
-                        const separator = url.includes('?') ? '&' : '?'
-                        finalUrl = `${url}${separator}${queryString}`
-                    }
-                }
-                break
-            case 'POST':
-            case 'PUT':
-            case 'PATCH':
-            case 'DELETE': {
-                // Convert payload from camelCase to snake_case
-                // Note: While DELETE with body is uncommon, the Todoist API uses it for some endpoints
-                if (payload) {
-                    const convertedPayload = snakeCaseKeys(payload)
-                    const body = hasSyncCommands
-                        ? JSON.stringify(convertedPayload)
-                        : JSON.stringify(convertedPayload)
-
-                    fetchOptions.body = body
-                }
-                break
-            }
-        }
-
-        // Make the request
-        const response = await fetchWithRetry<T>({
-            url: finalUrl,
-            options: fetchOptions,
-            customFetch,
-        })
-
-        // Convert snake_case response to camelCase
-        const convertedData = camelCaseKeys(response.data, { opaqueKeyMaps })
-        return { ...response, data: convertedData }
     } catch (error: unknown) {
         throw toTodoistRequestError(error, originalStack)
     }
