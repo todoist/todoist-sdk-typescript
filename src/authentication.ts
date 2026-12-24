@@ -1,4 +1,9 @@
-import { v4 as uuid } from 'uuid'
+import {
+    createOAuthClient,
+    generateState,
+    type OAuthClient,
+    type OAuthToken,
+} from '@todoist/sdk-core/oauth'
 import {
     getAuthBaseUri,
     getSyncBaseUri,
@@ -8,7 +13,8 @@ import {
     ENDPOINT_REGISTER,
     ENDPOINT_REST_ACCESS_TOKENS_MIGRATE,
 } from './consts/endpoints'
-import { request, isSuccess } from './transport/http-client'
+import { resolveFetch } from './transport/default-fetch'
+import { request, toTodoistError } from './transport/http-client'
 import { TodoistRequestError } from './types'
 import { CustomFetch } from './types/http'
 
@@ -175,14 +181,32 @@ export type MigratePersonalTokenResponse = {
 }
 
 /**
- * Creates a Basic Authentication header value from client credentials.
- * @param clientId - The OAuth client ID
- * @param clientSecret - The OAuth client secret
- * @returns The Basic Auth header value (without the 'Basic ' prefix)
+ * sdk-core's OAuth client for Todoist's authorization server. The token and
+ * revoke endpoints get their parameters as JSON, as they always have. Errors
+ * reject as a {@link TodoistRequestError}.
  */
-function createBasicAuthHeader(clientId: string, clientSecret: string): string {
-    const credentials = `${clientId}:${clientSecret}`
-    return Buffer.from(credentials).toString('base64')
+function getOAuthClient(options?: AuthOptions): OAuthClient {
+    return createOAuthClient({
+        baseUrl: getAuthBaseUri(options?.baseUrl),
+        endpoints: {
+            authorize: ENDPOINT_AUTHORIZATION,
+            token: ENDPOINT_GET_TOKEN,
+            // Revocation is served by the API rather than the authorization server.
+            revoke: `${getSyncBaseUri(options?.baseUrl)}${ENDPOINT_REVOKE}`,
+            registration: ENDPOINT_REGISTER,
+        },
+        bodyType: 'json',
+        fetch: resolveFetch(options?.customFetch),
+        createError: toTodoistError,
+    })
+}
+
+/**
+ * sdk-core's token as an {@link AuthTokenResponse}. Todoist only issues bearer
+ * tokens, and always says so; the fallback only keeps `tokenType` a string.
+ */
+function toAuthTokenResponse(token: OAuthToken): AuthTokenResponse {
+    return { ...token, tokenType: token.tokenType ?? 'Bearer' }
 }
 
 /**
@@ -193,13 +217,13 @@ function createBasicAuthHeader(clientId: string, clientSecret: string): string {
  * ```typescript
  * const state = getAuthStateParameter()
  * // Store state in session
- * const authUrl = getAuthorizationUrl(clientId, ['data:read'], state)
+ * const authUrl = getAuthorizationUrl({ clientId, permissions: ['data:read'], state })
  * ```
  *
- * @returns A random UUID v4 string
+ * @returns 128 random bits as 32 hex characters
  */
 export function getAuthStateParameter(): string {
-    return uuid()
+    return generateState()
 }
 
 /**
@@ -237,10 +261,12 @@ export function getAuthorizationUrl({
         throw new Error('At least one scope value should be passed for permissions.')
     }
 
-    const scope = permissions.join(',')
-    return `${getAuthBaseUri(
-        baseUrl,
-    )}${ENDPOINT_AUTHORIZATION}?client_id=${encodeURIComponent(clientId)}&scope=${scope}&state=${state}`
+    return getOAuthClient({ baseUrl }).getAuthorizationUrl({
+        clientId,
+        scopes: permissions,
+        scopeSeparator: ',',
+        state,
+    })
 }
 
 /**
@@ -256,40 +282,9 @@ export function getAuthorizationUrl({
  * ```
  *
  * @returns The access token response
- * @throws {@link TodoistRequestError} If the token exchange fails
+ * @throws {@link TodoistRequestError} If the token exchange fails, with the
+ * server's `error_description` as its message when it gives one
  */
-/**
- * Posts a payload to the OAuth token endpoint and returns the token response,
- * mapping any failure to a {@link TodoistRequestError} with `errorMessage`.
- * Shared by {@link getAuthToken} and {@link refreshAuthToken}.
- */
-async function requestAuthToken(
-    payload: Record<string, unknown>,
-    errorMessage: string,
-    options?: AuthOptions,
-): Promise<AuthTokenResponse> {
-    try {
-        const response = await request<AuthTokenResponse>({
-            httpMethod: 'POST',
-            baseUri: getAuthBaseUri(options?.baseUrl),
-            relativePath: ENDPOINT_GET_TOKEN,
-            apiToken: undefined,
-            payload,
-            customFetch: options?.customFetch,
-        })
-
-        if (response.status !== 200 || !response.data?.accessToken) {
-            throw new TodoistRequestError(errorMessage, response.status, response.data)
-        }
-
-        return response.data
-    } catch (error) {
-        // Re-throw with custom message for authentication failures
-        const err = error as TodoistRequestError
-        throw new TodoistRequestError(errorMessage, err.httpStatusCode, err.responseData)
-    }
-}
-
 export async function getAuthToken(
     args: AuthTokenRequestArgs,
     options?: AuthOptions,
@@ -300,7 +295,12 @@ export async function getAuthToken(
         )
     }
 
-    return requestAuthToken({ ...args }, 'Authentication token exchange failed.', options)
+    const token = await getOAuthClient(options).exchangeCode({
+        clientId: args.clientId,
+        clientSecret: args.clientSecret,
+        code: args.code,
+    })
+    return toAuthTokenResponse(token)
 }
 
 /**
@@ -326,29 +326,26 @@ export async function getAuthToken(
  *
  * @returns The refreshed token. The server rotates the refresh token, so the
  * response carries a new `refreshToken` — persist it in place of the old one.
- * @throws {@link TodoistRequestError} If the refresh fails
+ * @throws {@link TodoistRequestError} If the refresh fails, with the server's
+ * `error_description` as its message when it gives one
  */
 export async function refreshAuthToken(
     args: RefreshTokenRequestArgs,
     options?: AuthOptions,
 ): Promise<AuthTokenResponse> {
-    const payload: Record<string, unknown> = {
+    const token = await getOAuthClient(options).refreshToken({
         clientId: args.clientId,
+        clientSecret: args.clientSecret,
         refreshToken: args.refreshToken,
-        grantType: 'refresh_token',
-    }
-    if (args.clientSecret !== undefined) {
-        payload.clientSecret = args.clientSecret
-    }
-
-    return requestAuthToken(payload, 'Authentication token refresh failed.', options)
+    })
+    return toAuthTokenResponse(token)
 }
 
 /**
  * Revokes a token using the RFC 7009 OAuth 2.0 Token Revocation standard.
  *
- * This function uses HTTP Basic Authentication with client credentials and follows
- * the RFC 7009 specification for token revocation.
+ * The client credentials go in an `Authorization: Basic` header, as RFC 7009
+ * describes.
  *
  * @example
  * ```typescript
@@ -359,7 +356,8 @@ export async function refreshAuthToken(
  * })
  * ```
  *
- * @returns True if revocation was successful
+ * @returns `true` once the server has revoked the token
+ * @throws {@link TodoistRequestError} If the revocation fails
  * @see https://datatracker.ietf.org/doc/html/rfc7009
  * @see https://developer.todoist.com/api/v1/#tag/Authorization
  */
@@ -372,35 +370,13 @@ export async function revokeToken(
             'Passing baseUrl as a string is no longer supported. Use an options object instead: revokeToken(args, { baseUrl })',
         )
     }
-    const baseUrl = options?.baseUrl
-    const customFetch = options?.customFetch
-
-    const { clientId, clientSecret, token } = args
-
-    // Create Basic Auth header as per RFC 7009
-    const basicAuth = createBasicAuthHeader(clientId, clientSecret)
-    const customHeaders = {
-        Authorization: `Basic ${basicAuth}`,
-    }
-
-    // Request body only contains the token and optional token_type_hint
-    const requestBody = {
-        token,
-        token_type_hint: 'access_token',
-    }
-
-    const response = await request({
-        httpMethod: 'POST',
-        baseUri: getSyncBaseUri(baseUrl),
-        relativePath: ENDPOINT_REVOKE,
-        apiToken: undefined,
-        payload: requestBody,
-        requestId: undefined,
-        customHeaders: customHeaders,
-        customFetch,
+    await getOAuthClient(options).revokeToken({
+        clientId: args.clientId,
+        clientSecret: args.clientSecret,
+        token: args.token,
+        tokenTypeHint: 'access_token',
     })
-
-    return isSuccess(response)
+    return true
 }
 
 /**
@@ -473,53 +449,14 @@ export async function migratePersonalToken(
  * ```
  *
  * @returns The registered client details
- * @throws {@link TodoistRequestError} If the registration fails
+ * @throws {@link TodoistRequestError} If the registration fails, with the
+ * server's `error_description` as its message when it gives one
  * @see {@link https://datatracker.ietf.org/doc/html/rfc7591 RFC 7591}
  */
 export async function registerClient(
     args: ClientRegistrationRequest,
     options?: AuthOptions,
 ): Promise<ClientRegistrationResponse> {
-    const baseUrl = options?.baseUrl
-    const customFetch = options?.customFetch
-
-    try {
-        const response = await request<RawClientRegistrationResponse>({
-            httpMethod: 'POST',
-            baseUri: getAuthBaseUri(baseUrl),
-            relativePath: ENDPOINT_REGISTER,
-            apiToken: undefined,
-            payload: { ...args, scope: args.scope?.join(' ') },
-            customFetch,
-        })
-
-        if (!isSuccess(response) || !response.data?.clientId) {
-            throw new TodoistRequestError(
-                'Dynamic client registration failed.',
-                response.status,
-                response.data,
-            )
-        }
-
-        const { clientIdIssuedAt, clientSecretExpiresAt, scope, ...rest } = response.data
-        return {
-            ...rest,
-            scope: scope ? (scope.split(' ') as Permission[]) : undefined,
-            clientIdIssuedAt:
-                clientIdIssuedAt !== undefined ? new Date(clientIdIssuedAt * 1000) : undefined,
-            clientSecretExpiresAt:
-                clientSecretExpiresAt === undefined
-                    ? undefined
-                    : clientSecretExpiresAt === 0
-                      ? null
-                      : new Date(clientSecretExpiresAt * 1000),
-        }
-    } catch (error) {
-        const err = error as TodoistRequestError
-        throw new TodoistRequestError(
-            'Dynamic client registration failed.',
-            err.httpStatusCode,
-            err.responseData,
-        )
-    }
+    const registration = await getOAuthClient(options).registerClient(args)
+    return registration as ClientRegistrationResponse
 }
