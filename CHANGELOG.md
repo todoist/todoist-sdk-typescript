@@ -1,3 +1,13 @@
+## [25.3.0](https://github.com/todoist/todoist-sdk-typescript/compare/v25.2.0...v25.3.0) (2026-12-24)
+
+### Features
+
+* **task-sorting:** sort a day by the order the user set by hand ([#841](https://github.com/todoist/todoist-sdk-typescript/issues/841)) ([c148d5c](https://github.com/todoist/todoist-sdk-typescript/commit/c148d5c7ef8b80f759ba2d49f8ab3f3f72580524))
+
+### Bug Fixes
+
+* **task-sorting:** sort tasks never placed by hand after the placed ones ([#840](https://github.com/todoist/todoist-sdk-typescript/issues/840)) ([8fa238b](https://github.com/todoist/todoist-sdk-typescript/commit/8fa238bead23810a5d2e6de0b32c4c6501adb24d))
+
 ## [25.2.0](https://github.com/todoist/todoist-sdk-typescript/compare/v25.1.1...v25.2.0) (2026-12-19)
 
 ### Features
