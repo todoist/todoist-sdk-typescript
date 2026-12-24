@@ -126,7 +126,12 @@ describe('sortTasks default ordering', () => {
             makeTask({ id: 'unplaced-newer', dayOrder: -1, addedAt: new Date('2026-01-02') }),
             makeTask({ id: 'unplaced-older', dayOrder: -1, addedAt: new Date('2026-01-01') }),
             makeTask({ id: 'second', dayOrder: 2, priority: 4, due: due('2026-02-01T09:00:00') }),
-            makeTask({ id: 'first', dayOrder: 1, due: due('2026-02-01T17:00:00') }),
+            makeTask({
+                id: 'first',
+                dayOrder: 1,
+                due: due('2026-02-01T17:00:00'),
+                addedAt: new Date('2026-01-03'),
+            }),
         ]
 
         expect(

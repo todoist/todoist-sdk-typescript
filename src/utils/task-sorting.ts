@@ -358,18 +358,17 @@ function comparePriorityFirst(a: PreparedTask, b: PreparedTask): number {
     return 0
 }
 
+function compareDayOrderFirst(a: PreparedTask, b: PreparedTask): number {
+    return compareOptionalNumber(a.dayOrder, b.dayOrder) || compareOptionalNumber(a.added, b.added)
+}
+
 function compareDateFirst(a: PreparedTask, b: PreparedTask): number {
     return (
         compareDate(a.schedule, b.schedule) ||
         compareNumber(b.task.priority, a.task.priority) ||
         compareDate(a.deadline, b.deadline) ||
-        compareOptionalNumber(a.dayOrder, b.dayOrder) ||
-        compareOptionalNumber(a.added, b.added)
+        compareDayOrderFirst(a, b)
     )
-}
-
-function compareDayOrderFirst(a: PreparedTask, b: PreparedTask): number {
-    return compareOptionalNumber(a.dayOrder, b.dayOrder) || compareOptionalNumber(a.added, b.added)
 }
 
 function compareDefault(a: PreparedTask, b: PreparedTask, defaultOrder: DefaultTaskOrder): number {
