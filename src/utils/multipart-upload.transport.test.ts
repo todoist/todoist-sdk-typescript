@@ -1,21 +1,17 @@
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { Readable } from 'node:stream'
-import { http, passthrough } from 'msw'
-import { server } from '../test-utils/msw-setup'
-import { useRealTransport } from '../test-utils/transport-seam'
 import { uploadMultipartFile } from './multipart-upload'
 
 // Drive the real transport, sdk-core's default fetch (undici's own `fetch` on
 // Node), against a real local server.
 //
-// The rest of the upload tests run under the suite-wide transport seam, which
-// sends everything through the global `fetch`. That matters here: the global
+// This file doesn't import the msw setup, which sends everything through the
+// global `fetch`, as the rest of the upload tests do. That matters here: the global
 // `fetch` encodes a global `FormData` perfectly well, so those tests cannot
 // tell a hand-encoded multipart body from a `FormData` one. Only undici's
 // `fetch` rejects a global `FormData` — stringifying it to "[object FormData]" —
 // which is the bug this file exists to keep out.
-useRealTransport()
 
 type ReceivedRequest = { contentType: string; body: string }
 
@@ -42,8 +38,6 @@ beforeAll(async () => {
 
     const { port } = httpServer.address() as AddressInfo
     url = `http://127.0.0.1:${port}/`
-    // Let the real bytes through to the server rather than answering from msw.
-    server.use(http.post(url, () => passthrough()))
 })
 
 afterAll(async () => {

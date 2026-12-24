@@ -28,13 +28,7 @@ describe('TodoistApi uploads', () => {
             // Mock successful upload response with MSW
             server.use(
                 http.post(`${getSyncBaseUri()}uploads`, async ({ request }) => {
-                    let body: unknown = undefined
-                    try {
-                        body = await request.formData()
-                    } catch {
-                        // FormData parsing might fail in test environment
-                    }
-                    captureRequest({ request, body })
+                    await captureRequest(request)
                     return HttpResponse.json(snakeCaseKeys(mockUploadResult), { status: 200 })
                 }),
             )
@@ -164,13 +158,7 @@ describe('TodoistApi uploads', () => {
         test('deletes upload successfully', async () => {
             server.use(
                 http.delete(`${getSyncBaseUri()}uploads`, async ({ request }) => {
-                    let body: unknown = undefined
-                    try {
-                        body = await request.json()
-                    } catch {
-                        // Might not have a body
-                    }
-                    captureRequest({ request, body })
+                    await captureRequest(request)
                     return HttpResponse.json('ok', { status: 200 })
                 }),
             )
@@ -194,13 +182,7 @@ describe('TodoistApi uploads', () => {
         test('deletes upload with requestId', async () => {
             server.use(
                 http.delete(`${getSyncBaseUri()}uploads`, async ({ request }) => {
-                    let body: unknown = undefined
-                    try {
-                        body = await request.json()
-                    } catch {
-                        // Might not have a body
-                    }
-                    captureRequest({ request, body })
+                    await captureRequest(request)
                     return HttpResponse.json('ok', { status: 200 })
                 }),
             )
