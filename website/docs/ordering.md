@@ -136,7 +136,15 @@ A day order key is a task's place in the user's own order of tasks within a day.
 - **It is not a field on the task.** Each key is a row in the `user_item_orders` Sync resource, with the task's `itemId`, a `scope` of `day` and the `orderKey`. The row holds no date. A task that never had a day order key has no row.
 - **All of the user's rows share one set of keys.** Rows of tasks on other days, and of completed and deleted tasks, stay in the resource, and the server checks a new key against all of them. On a collision it stores a different key after the existing one (see [Edge Cases](#edge-cases)), which can put the task after the next task in the day. Read the rows again after a write and check the order.
 
-To sort the tasks of a day, read the rows with `sync` and compare the keys of the tasks:
+To only show a day in the user's order, you don't need the keys. Each task has a `dayOrder`, its place in this order as a whole number, or `-1` if it has none. Pass the day's tasks to `sortTasks`:
+
+```typescript
+import { sortTasks } from '@todoist/sdk'
+
+const sorted = sortTasks(tasks, { defaultOrder: 'DAY_ORDER_FIRST' })
+```
+
+To move a task, you need the keys. Read the rows with `sync` and compare the keys of the tasks:
 
 ```typescript
 import { compareOrderKeys } from '@todoist/sdk'

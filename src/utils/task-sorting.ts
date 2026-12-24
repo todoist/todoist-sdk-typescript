@@ -3,7 +3,7 @@ import type { Task } from '../types/tasks'
 import { toIntlTimeZone } from './time-zones'
 
 /** Todoist's default task-ordering hierarchies. */
-export const DEFAULT_TASK_ORDERS = ['PRIORITY_FIRST', 'DATE_FIRST'] as const
+export const DEFAULT_TASK_ORDERS = ['PRIORITY_FIRST', 'DATE_FIRST', 'DAY_ORDER_FIRST'] as const
 /** Default hierarchy used when a view has no named sorting. */
 export type DefaultTaskOrder = (typeof DEFAULT_TASK_ORDERS)[number]
 
@@ -20,7 +20,9 @@ export type TaskSortOptions = {
     sortOrder?: ViewOptions['sortOrder']
     /**
      * Default hierarchy for this view or filter query. Today and Upcoming are
-     * date-first; for a filter, {@link isDateDrivenQuery} reads it off the query.
+     * date-first; for a filter, {@link isDateDrivenQuery} reads it off the query. A day
+     * the user sorts manually is DAY_ORDER_FIRST, by the order they set by hand
+     * (`dayOrder`), apart from its overdue tasks, which stay date-first.
      */
     defaultOrder: DefaultTaskOrder
 }
@@ -356,18 +358,28 @@ function comparePriorityFirst(a: PreparedTask, b: PreparedTask): number {
     return 0
 }
 
+function compareDayOrderFirst(a: PreparedTask, b: PreparedTask): number {
+    return compareOptionalNumber(a.dayOrder, b.dayOrder) || compareOptionalNumber(a.added, b.added)
+}
+
 function compareDateFirst(a: PreparedTask, b: PreparedTask): number {
     return (
         compareDate(a.schedule, b.schedule) ||
         compareNumber(b.task.priority, a.task.priority) ||
         compareDate(a.deadline, b.deadline) ||
-        compareOptionalNumber(a.dayOrder, b.dayOrder) ||
-        compareOptionalNumber(a.added, b.added)
+        compareDayOrderFirst(a, b)
     )
 }
 
 function compareDefault(a: PreparedTask, b: PreparedTask, defaultOrder: DefaultTaskOrder): number {
-    return defaultOrder === 'DATE_FIRST' ? compareDateFirst(a, b) : comparePriorityFirst(a, b)
+    switch (defaultOrder) {
+        case 'DATE_FIRST':
+            return compareDateFirst(a, b)
+        case 'DAY_ORDER_FIRST':
+            return compareDayOrderFirst(a, b)
+        default:
+            return comparePriorityFirst(a, b)
+    }
 }
 
 function comparePrimary({

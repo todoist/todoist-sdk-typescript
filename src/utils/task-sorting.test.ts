@@ -120,6 +120,24 @@ describe('sortTasks default ordering', () => {
 
         expect(ids(sortTasks(tasks, { defaultOrder: 'DATE_FIRST' }))).toEqual(['older', 'newer'])
     })
+
+    test('puts the order set by hand ahead of date and priority when asked to', () => {
+        const tasks = [
+            makeTask({ id: 'unplaced-newer', dayOrder: -1, addedAt: new Date('2026-01-02') }),
+            makeTask({ id: 'unplaced-older', dayOrder: -1, addedAt: new Date('2026-01-01') }),
+            makeTask({ id: 'second', dayOrder: 2, priority: 4, due: due('2026-02-01T09:00:00') }),
+            makeTask({
+                id: 'first',
+                dayOrder: 1,
+                due: due('2026-02-01T17:00:00'),
+                addedAt: new Date('2026-01-03'),
+            }),
+        ]
+
+        expect(
+            ids(sortTasks(tasks, { sortedBy: 'MANUAL', defaultOrder: 'DAY_ORDER_FIRST' })),
+        ).toEqual(['first', 'second', 'unplaced-older', 'unplaced-newer'])
+    })
 })
 
 describe('sortTasks named sorting', () => {
