@@ -16,7 +16,7 @@ Write a test that fails on the exact symptom, at the lowest layer that shows it:
 - a `TodoistApi` method → its `src/todoist-api.<area>.test.ts`, with msw answering the request with the response that triggers the bug;
 - a response the SDK rejects or misreads → the API's raw JSON in the msw handler, and the parsed result asserted;
 - a helper → its `*.test.ts` next to it, calling the export;
-- retries, timeouts or the HTTP dispatcher → the tests in `src/transport/`.
+- retries, timeouts or the default fetch → the tests in `src/transport/`.
 
 Follow `write-tests` for helpers and the quality bar. Run the test and see it fail **for the reason in step 1**, not a typo or a missing handler. Done when the failure message describes the bug.
 
