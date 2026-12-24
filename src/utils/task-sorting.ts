@@ -65,11 +65,14 @@ type PreparedTask = {
     deadline: DateSortValue | null
     schedule: DateSortValue | null
     added: number | null
+    dayOrder: number | null
     project: number | null
     workspace: number | null
     assignee: string | null
 }
 
+/** The `dayOrder` the API sends for a task the user has never placed by hand. */
+const NEVER_PLACED = -1
 const DEFAULT_TIMEZONE = 'UTC'
 const DEFAULT_LOCALE = 'en'
 const DATE_ONLY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/
@@ -329,6 +332,7 @@ function prepareTasks(
                 task.addedAt && !Number.isNaN(task.addedAt.getTime())
                     ? task.addedAt.getTime()
                     : null,
+            dayOrder: task.dayOrder === NEVER_PLACED ? null : task.dayOrder,
             project: context.projectOrder?.get(task.projectId) ?? null,
             workspace: context.workspaceOrder?.get(task.projectId) ?? null,
             assignee: resolveAssignee ? (context.assigneeName?.(task) ?? null) : null,
@@ -357,7 +361,7 @@ function compareDateFirst(a: PreparedTask, b: PreparedTask): number {
         compareDate(a.schedule, b.schedule) ||
         compareNumber(b.task.priority, a.task.priority) ||
         compareDate(a.deadline, b.deadline) ||
-        compareNumber(a.task.dayOrder, b.task.dayOrder) ||
+        compareOptionalNumber(a.dayOrder, b.dayOrder) ||
         compareOptionalNumber(a.added, b.added)
     )
 }
