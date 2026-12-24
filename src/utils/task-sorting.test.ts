@@ -98,6 +98,20 @@ describe('sortTasks default ordering', () => {
         ])
     })
 
+    test('puts tasks never placed by hand after the placed ones', () => {
+        const tasks = [
+            makeTask({ id: 'never-placed', dayOrder: -1 }),
+            makeTask({ id: 'day-second', dayOrder: 2 }),
+            makeTask({ id: 'day-first', dayOrder: 0 }),
+        ]
+
+        expect(ids(sortTasks(tasks, { defaultOrder: 'DATE_FIRST' }))).toEqual([
+            'day-first',
+            'day-second',
+            'never-placed',
+        ])
+    })
+
     test('uses creation time after equal date-first criteria', () => {
         const tasks = [
             makeTask({ id: 'newer', addedAt: new Date('2026-01-02T00:00:00Z') }),
