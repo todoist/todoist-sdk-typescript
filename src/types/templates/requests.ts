@@ -29,25 +29,6 @@ export type ExportProjectAsCsvArgs = {
 }
 
 /**
- * Arguments for exporting a project as a template URL.
- * @see https://developer.todoist.com/api/v1/#tag/Templates/operation/export_as_url_api_v1_templates_url_get
- */
-export type ExportTemplateUrlArgs = {
-    /** The project ID to export. */
-    projectId: string
-    /** Whether to use relative dates in the export. */
-    useRelativeDates?: boolean
-}
-
-/**
- * Response from exporting a project as a template URL.
- */
-export type ExportTemplateUrlResponse = {
-    fileName: string
-    fileUrl: string
-}
-
-/**
  * Arguments for creating a project from a CSV file.
  * @see https://developer.todoist.com/api/v1/#tag/Projects/operation/create_project_from_csv_api_v1_projects_import_post
  */
