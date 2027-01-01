@@ -1,6 +1,6 @@
 {
     "compilerOptions": {
-        "types": ["vitest/globals"],
+        "types": ["vitest/globals", "node"],
         "target": "es2017",
         "lib": ["dom", "es2017"],
         "module": "esnext",
