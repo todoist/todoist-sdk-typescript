@@ -7,8 +7,8 @@ import { fetchWithRetry } from './fetch-with-retry'
 
 /**
  * A generated `X-Request-Id` goes with every `POST` except to the REST API,
- * whose CORS rules don't allow the header on any version (`/api/v1/`,
- * `/api/v1.6/`).
+ * whose CORS rules don't allow the header on any version (/api/v1/,
+ * /api/v1.6/).
  */
 const REQUEST_ID_POLICY = { methods: ['POST'], skip: [/\/api\/v1(\.\d+)?\//] } as const
 
