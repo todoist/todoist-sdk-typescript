@@ -1,9 +1,9 @@
+import { mergeHeaders, resolveCustomHeaders } from '@todoist/sdk-core'
 import { v4 as uuidv4 } from 'uuid'
 import { fetchWithRetry } from '../transport/fetch-with-retry'
 import { toTodoistRequestError } from '../transport/http-client'
 import type { HttpResponse, CustomFetch, CustomHeaders } from '../types/http'
 import { camelCaseKeys } from './case-conversion'
-import { mergeHeaders, resolveCustomHeaders } from './headers'
 
 type UploadMultipartFileArgs = {
     baseUrl: string

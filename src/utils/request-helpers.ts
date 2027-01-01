@@ -1,23 +1,37 @@
+import {
+    ArgumentError,
+    buildPath,
+    encodePathSegment as encodeCorePathSegment,
+} from '@todoist/sdk-core'
 import { TodoistArgumentError } from '../types/errors'
 
+/** Runs `build`, reporting sdk-core's `ArgumentError` as the SDK's own. */
+function withTodoistArgumentError<T>(build: () => T): T {
+    try {
+        return build()
+    } catch (error) {
+        if (error instanceof ArgumentError && !(error instanceof TodoistArgumentError)) {
+            throw new TodoistArgumentError(error.message)
+        }
+        throw error
+    }
+}
+
 /**
- * Encodes a caller-supplied value (an ID, a name) for use as one URL path segment.
+ * Encodes a caller-supplied value (an ID, a name) for use as one URL path segment,
+ * through sdk-core's `encodePathSegment`.
  *
  * Without this, a value such as `../projects/123` would be joined into the path
- * as-is and the URL would resolve to a different endpoint. `encodeURIComponent`
- * escapes `/`, `?`, `#` and `%`, but leaves `.` alone, so the dot segments `.`
- * and `..` (and the empty segment) are rejected outright. `,` is kept literal,
- * as it is a valid path character and joins lists of IDs.
+ * as-is and the URL would resolve to a different endpoint. `/`, `?`, `#` and `%`
+ * are escaped, the dot segments `.` and `..` (and the empty segment) are rejected
+ * outright, and `,` is kept literal, as it joins lists of IDs.
  *
  * @param segment The value to encode.
  * @returns The encoded segment.
  * @throws {TodoistArgumentError} When the value is empty, `.` or `..`.
  */
 export function encodePathSegment(segment: string): string {
-    if (segment === '' || segment === '.' || segment === '..') {
-        throw new TodoistArgumentError(`Invalid path segment: "${segment}"`)
-    }
-    return encodeURIComponent(segment).replace(/%2C/gi, ',')
+    return withTodoistArgumentError(() => encodeCorePathSegment(segment))
 }
 
 /**
@@ -30,9 +44,10 @@ export function encodePathSegment(segment: string): string {
  * @param endpoint The base endpoint, e.g. `tasks`.
  * @param segments Path segments to append, e.g. an ID and an action.
  * @returns A joined path.
+ * @throws {TodoistArgumentError} When a segment is empty, `.` or `..`.
  */
 export function generatePath(endpoint: string, ...segments: string[]): string {
-    return [endpoint, ...segments.map(encodePathSegment)].join('/')
+    return withTodoistArgumentError(() => buildPath(endpoint, ...segments))
 }
 
 /**

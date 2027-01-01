@@ -1,9 +1,9 @@
+import { mergeHeaders, resolveCustomHeaders } from '@todoist/sdk-core'
 import { ENDPOINT_REST_BACKUPS, ENDPOINT_REST_BACKUPS_DOWNLOAD } from '../consts/endpoints'
 import { request } from '../transport/http-client'
 import type { Backup, DownloadBackupArgs, GetBackupsArgs } from '../types/backups'
 import type { FileResponse } from '../types/http'
 import { wrapAsFileResponse } from '../utils/file-response'
-import { mergeHeaders, resolveCustomHeaders } from '../utils/headers'
 import { validateBackupArray } from '../utils/validators'
 import { BaseClient } from './base-client'
 
