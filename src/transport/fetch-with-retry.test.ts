@@ -1,3 +1,4 @@
+import { NetworkError } from '@todoist/sdk-core'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import type { CustomFetch, CustomFetchResponse } from '../types/http'
 import { fetchWithRetry } from './fetch-with-retry'
@@ -129,7 +130,9 @@ describe('fetchWithRetry', () => {
             },
         })
 
+        // The first attempt times out at 20ms, and the retry's wait is a timer too.
         await vi.advanceTimersByTimeAsync(20)
+        await vi.runOnlyPendingTimersAsync()
 
         const response = await requestPromise
 
@@ -198,6 +201,54 @@ describe('fetchWithRetry', () => {
         await vi.advanceTimersByTimeAsync(20)
 
         await requestExpectation
+    })
+
+    test('does not retry a write without a request id', async () => {
+        const customFetch = vi.fn<CustomFetch>()
+        customFetch.mockRejectedValue(new TypeError('fetch failed'))
+
+        const error = await fetchWithRetry({
+            url: 'https://api.todoist.com/api/v1/tasks',
+            options: { method: 'POST', body: '{}' },
+            retryConfig: { retryDelay: () => 0 },
+            customFetch,
+        }).catch((caught: unknown) => caught)
+
+        expect(customFetch).toHaveBeenCalledTimes(1)
+        expect(error).toBeInstanceOf(NetworkError)
+        expect(error).toMatchObject({ attempts: 1 })
+    })
+
+    test('retries a write that carries a request id', async () => {
+        const customFetch = vi.fn<CustomFetch>()
+        customFetch
+            .mockRejectedValueOnce(new TypeError('fetch failed'))
+            .mockResolvedValue(createResponse('{"ok":true}'))
+
+        const response = await fetchWithRetry<{ ok: boolean }>({
+            url: 'https://api.todoist.com/sync/v9/sync',
+            options: { method: 'POST', body: '{}', headers: { 'X-Request-Id': 'request-1' } },
+            retryConfig: { retryDelay: () => 0 },
+            customFetch,
+        })
+
+        expect(customFetch).toHaveBeenCalledTimes(2)
+        expect(response.data).toEqual({ ok: true })
+    })
+
+    test('rejects with a NetworkError giving the attempts once every one fails', async () => {
+        const customFetch = vi.fn<CustomFetch>()
+        customFetch.mockRejectedValue(new TypeError('fetch failed'))
+
+        const error = await fetchWithRetry({
+            url: 'https://api.todoist.com/api/v1/tasks',
+            retryConfig: { retries: 2, retryDelay: () => 0 },
+            customFetch,
+        }).catch((caught: unknown) => caught)
+
+        expect(customFetch).toHaveBeenCalledTimes(3)
+        expect(error).toBeInstanceOf(NetworkError)
+        expect(error).toMatchObject({ message: 'fetch failed after 3 attempts', attempts: 3 })
     })
 
     test('returns raw text when the response body is not JSON', async () => {
