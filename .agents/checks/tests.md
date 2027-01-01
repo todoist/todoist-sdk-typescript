@@ -5,7 +5,7 @@ Apply to every change that touches code or tests. The quality bar is `.agents/sk
 ## Report
 
 - A test deleted, skipped (`.skip`, `.todo`, `xit`), or with an assertion loosened (`toEqual` → `toMatchObject`, exact arguments → `toHaveBeenCalled()`, an exact value → `objectContaining`), without a behaviour change that explains it.
-- A new snapshot test, or fake timers outside the retry and timeout tests in `src/transport/`.
+- A new snapshot test, or fake timers for anything other than retry and timeout delays.
 - New behaviour with no test, or a test that would still pass with the change undone.
 - A `TodoistApi` test that stubs the method or its sub-client instead of answering the request with msw, a new `vi.mock` of an internal module that holds logic, or a mock of the function under test.
 - An expected value computed by the code under test.
