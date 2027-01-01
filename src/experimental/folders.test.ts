@@ -66,7 +66,7 @@ describe('experimental TodoistApi folder endpoints', () => {
             mockApiResponse({
                 endpoint: `${API_V1_11}${ENDPOINT_REST_FOLDERS}`,
                 data: RAW_FOLDER,
-                options: { method: 'POST' },
+                method: 'POST',
             })
 
             const folder = await getTarget().addFolder({
@@ -89,7 +89,7 @@ describe('experimental TodoistApi folder endpoints', () => {
             mockApiResponse({
                 endpoint: `${API_V1_11}${ENDPOINT_REST_FOLDERS}/789`,
                 data: RAW_FOLDER,
-                options: { method: 'POST' },
+                method: 'POST',
             })
 
             await getTarget().updateFolder('789', { defaultOrderKey: 'a1V' })
@@ -112,7 +112,7 @@ describe('experimental TodoistApi folder endpoints', () => {
                     folder: RAW_FOLDER,
                     subprojects: [],
                 },
-                options: { method: 'POST' },
+                method: 'POST',
             })
 
             const { folder } = await getTarget().joinProject('123')

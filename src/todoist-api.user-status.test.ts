@@ -10,7 +10,7 @@ async function sendUserUpdate(args: UserUpdateArgs) {
     mockApiResponse({
         endpoint: `${getSyncBaseUri()}${ENDPOINT_SYNC}`,
         data: { sync_status: {} },
-        options: { method: 'POST' },
+        method: 'POST',
     })
     const api = new TodoistApi(DEFAULT_AUTH_TOKEN)
     await api.sync({
@@ -43,7 +43,7 @@ describe('reading an emoji-only status', () => {
                     },
                 ],
             },
-            options: { method: 'POST' },
+            method: 'POST',
         })
         const api = new TodoistApi(DEFAULT_AUTH_TOKEN)
 

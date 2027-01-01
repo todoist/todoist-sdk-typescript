@@ -56,7 +56,7 @@ describe('experimental TodoistApi sync endpoint', () => {
                     labels: [{ ...RAW_LABEL, is_deleted: false }],
                     projects: [DEFAULT_PROJECT],
                 },
-                options: { method: 'POST' },
+                method: 'POST',
             })
 
             const response = await getTarget().sync({
@@ -73,7 +73,7 @@ describe('experimental TodoistApi sync endpoint', () => {
             mockApiResponse({
                 endpoint: `${API_V1_11}${ENDPOINT_SYNC}`,
                 data: { labels: [{ ...RAW_LABEL, order_key: null, is_deleted: true }] },
-                options: { method: 'POST' },
+                method: 'POST',
             })
 
             const response = await getTarget().sync({ resourceTypes: ['labels'] })
@@ -85,7 +85,7 @@ describe('experimental TodoistApi sync endpoint', () => {
             mockApiResponse({
                 endpoint: `${API_V1_11}${ENDPOINT_SYNC}`,
                 data: { labels: [{ ...LABEL_FIELDS, item_order: 1 }] },
-                options: { method: 'POST' },
+                method: 'POST',
             })
 
             await expect(getTarget().sync({ resourceTypes: ['labels'] })).rejects.toThrow(
@@ -97,7 +97,7 @@ describe('experimental TodoistApi sync endpoint', () => {
             mockApiResponse({
                 endpoint: `${API_V1_11}${ENDPOINT_SYNC}`,
                 data: { folders: [RAW_FOLDER, { ...RAW_FOLDER, default_order_key: null }] },
-                options: { method: 'POST' },
+                method: 'POST',
             })
 
             const response = await getTarget().sync({ resourceTypes: ['folders'] })
@@ -115,7 +115,7 @@ describe('experimental TodoistApi sync endpoint', () => {
                         { ...RAW_WORKSPACE_FILTER, order_key: null, isDeleted: true },
                     ],
                 },
-                options: { method: 'POST' },
+                method: 'POST',
             })
 
             const response = await getTarget().sync({
@@ -140,7 +140,7 @@ describe('experimental TodoistApi sync endpoint', () => {
             mockApiResponse({
                 endpoint: `${API_V1_11}${ENDPOINT_SYNC}`,
                 data: { [key]: [{ ...fields, item_order: 1 }] },
-                options: { method: 'POST' },
+                method: 'POST',
             })
 
             await expect(getTarget().sync({ resourceTypes: [key] })).rejects.toThrow('orderKey')
@@ -150,7 +150,7 @@ describe('experimental TodoistApi sync endpoint', () => {
             mockApiResponse({
                 endpoint: `${API_V1_11}${ENDPOINT_SYNC}`,
                 data: {},
-                options: { method: 'POST' },
+                method: 'POST',
             })
 
             await getTarget().sync({
@@ -174,7 +174,7 @@ describe('experimental TodoistApi sync endpoint', () => {
             mockApiResponse({
                 endpoint: `${API_V1_11}${ENDPOINT_SYNC}`,
                 data: {},
-                options: { method: 'POST' },
+                method: 'POST',
             })
 
             await getTarget().setViewOptions({ viewType: 'PROJECT', objectId: '123' })
