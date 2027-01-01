@@ -6,7 +6,7 @@ import {
     type CustomFetch,
     type HttpResponse as TodoistHttpResponse,
 } from '../types/http'
-import { isSuccess, paramsSerializer, request } from './http-client'
+import { isSuccess, request } from './http-client'
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 
@@ -47,11 +47,11 @@ describe('httpClient', () => {
         expect(capturedRequest).toBeDefined()
         expect(capturedRequest?.url).toBe(url)
         expect(capturedRequest?.method).toBe('GET')
-        expect(capturedRequest?.headers['content-type']).toBe('application/json')
+        // A request without a body has no content type.
+        expect(capturedRequest?.headers['content-type']).toBeUndefined()
 
         expect(result.data).toEqual(DEFAULT_RESPONSE_DATA)
         expect(result.status).toBe(200)
-        expect(result.statusText).toBe('OK')
     })
 
     test('request adds authorization header if token is passed', async () => {
@@ -74,7 +74,6 @@ describe('httpClient', () => {
         const capturedRequest = getLastRequest()
         expect(capturedRequest).toBeDefined()
         expect(capturedRequest?.headers['authorization']).toBe(`Bearer ${DEFAULT_AUTH_TOKEN}`)
-        expect(capturedRequest?.headers['content-type']).toBe('application/json')
     })
 
     test('request sends custom headers without letting them replace auth or request id', async () => {
@@ -100,6 +99,8 @@ describe('httpClient', () => {
         })
 
         const capturedRequest = getLastRequest()
+        // A POST without a body has no content type.
+        expect(capturedRequest?.headers['content-type']).toBeUndefined()
         expect(capturedRequest?.headers['doist-platform']).toBe('cli')
         expect(capturedRequest?.headers['authorization']).toBe(`Bearer ${DEFAULT_AUTH_TOKEN}`)
         expect(capturedRequest?.headers['x-request-id']).toMatch(UUID_V4)
@@ -126,26 +127,33 @@ describe('httpClient', () => {
         },
     )
 
-    test('paramsSerializer works correctly', () => {
-        const params = {
-            filter: 'today',
-            ids: [1, 2, 3],
-            nullValue: null,
-            undefinedValue: undefined,
-        }
+    test('a GET sends its query with arrays as JSON, a Date as its ISO string, and no nulls', async () => {
+        const url = `${DEFAULT_BASE_URI}${DEFAULT_ENDPOINT}`
+        server.use(
+            http.get(url, ({ request }) => {
+                captureRequest({ request, body: undefined })
+                return HttpResponse.json(DEFAULT_RESPONSE_DATA, { status: 200 })
+            }),
+        )
 
-        const result = paramsSerializer(params)
-        expect(result).toBe('filter=today&ids=%5B1%2C2%2C3%5D')
-    })
-
-    test('paramsSerializer sends a Date as its ISO string and drops null array items', () => {
-        const result = paramsSerializer({
-            since: new Date('2026-01-02T03:04:05.000Z'),
-            ids: ['a', null, 'b'],
+        await request({
+            httpMethod: 'GET',
+            baseUri: DEFAULT_BASE_URI,
+            relativePath: DEFAULT_ENDPOINT,
+            payload: {
+                filter: 'today',
+                ids: ['a', null, 'b'],
+                since: new Date('2026-01-02T03:04:05.000Z'),
+                nullValue: null,
+                undefinedValue: undefined,
+            },
         })
 
-        expect(new URLSearchParams(result).get('since')).toBe('2026-01-02T03:04:05.000Z')
-        expect(new URLSearchParams(result).get('ids')).toBe('["a","b"]')
+        const query = new URL(getLastRequest()?.url ?? '').searchParams
+        expect([...query.keys()]).toEqual(['filter', 'ids', 'since'])
+        expect(query.get('filter')).toBe('today')
+        expect(query.get('ids')).toBe('["a","b"]')
+        expect(query.get('since')).toBe('2026-01-02T03:04:05.000Z')
     })
 
     test('a POST keeps the request id the caller passes, on /api/v1/ too', async () => {
@@ -219,6 +227,7 @@ describe('httpClient', () => {
         expect(capturedRequest).toBeDefined()
         expect(capturedRequest?.method).toBe('POST')
         expect(capturedRequest?.headers['authorization']).toBe(`Bearer ${DEFAULT_AUTH_TOKEN}`)
+        expect(capturedRequest?.headers['content-type']).toBe('application/json')
         expect(capturedRequest?.body).toEqual({ some_key: 'someValue' })
 
         expect(result.data).toEqual(DEFAULT_RESPONSE_DATA)
@@ -230,18 +239,27 @@ describe('httpClient', () => {
 
         server.use(
             http.get(`${DEFAULT_BASE_URI}${DEFAULT_ENDPOINT}`, () => {
-                return HttpResponse.json(responseData, { status: statusCode })
+                return HttpResponse.json(responseData, {
+                    status: statusCode,
+                    headers: { 'X-Request-Id': 'request-403' },
+                })
             }),
         )
 
-        await expect(
-            request({
-                httpMethod: 'GET',
-                baseUri: DEFAULT_BASE_URI,
-                relativePath: DEFAULT_ENDPOINT,
-                apiToken: DEFAULT_AUTH_TOKEN,
-            }),
-        ).rejects.toThrow(TodoistRequestError)
+        const error = await request({
+            httpMethod: 'GET',
+            baseUri: DEFAULT_BASE_URI,
+            relativePath: DEFAULT_ENDPOINT,
+            apiToken: DEFAULT_AUTH_TOKEN,
+        }).catch((caught: unknown) => caught)
+
+        expect(error).toBeInstanceOf(TodoistRequestError)
+        expect(error).toMatchObject({
+            message: 'Request failed with status 403',
+            httpStatusCode: statusCode,
+            responseData,
+            requestId: 'request-403',
+        })
     })
 
     test('a request that gets no response rejects with a TodoistRequestError that isNetworkError recognises', async () => {
